@@ -1,4 +1,4 @@
-import { Smartphone, Mail, Phone, MapPin, Facebook, Instagram } from 'lucide-react';
+import { Mail, Phone, MapPin, Facebook, Instagram } from 'lucide-react';
 
 export default function Footer() {
   return (
@@ -6,8 +6,12 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-6 lg:px-8 py-20">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
           <div>
-            <div className="flex items-center gap-2 mb-6">
-              <Smartphone className="w-7 h-7" strokeWidth={2} />
+            <div className="flex items-center gap-3 mb-6">
+              <img
+                src="/Screenshot_2026-04-06_220508.png"
+                alt="SpareTech logo"
+                className="h-10 w-10 rounded-xl object-cover"
+              />
               <span className="text-xl font-semibold">SpareTech</span>
             </div>
             <p className="text-gray-400 leading-relaxed mb-6">
@@ -26,19 +30,17 @@ export default function Footer() {
           <div>
             <h3 className="text-lg font-semibold mb-6">Products</h3>
             <ul className="space-y-3">
-              <li><a href="#" className="text-gray-400 hover:text-white transition-colors">Screens & Displays</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white transition-colors">Batteries</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white transition-colors">Audio Accessories</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white transition-colors">Protection</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white transition-colors">Cables & Chargers</a></li>
+              <li><a href="#categories" className="text-gray-400 hover:text-white transition-colors">Categories</a></li>
+              <li><a href="#products" className="text-gray-400 hover:text-white transition-colors">Latest Products</a></li>
+              <li><a href="#parts" className="text-gray-400 hover:text-white transition-colors">Quality Promise</a></li>
             </ul>
           </div>
 
           <div>
             <h3 className="text-lg font-semibold mb-6">Company</h3>
             <ul className="space-y-3">
-              <li><a href="#" className="text-gray-400 hover:text-white transition-colors">About Us</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white transition-colors">Contact</a></li>
+              <li><a href="#about" className="text-gray-400 hover:text-white transition-colors">About Us</a></li>
+              <li><a href="#about" className="text-gray-400 hover:text-white transition-colors">Contact</a></li>
             </ul>
           </div>
 

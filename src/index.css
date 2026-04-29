@@ -8,7 +8,11 @@
   }
 
   body {
-    @apply antialiased;
+    @apply bg-white font-sans text-gray-900 antialiased;
+  }
+
+  #root {
+    @apply font-sans;
   }
 }
 
