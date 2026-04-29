@@ -1,100 +1,127 @@
-import { ShoppingCart, Star } from 'lucide-react';
-
-const products = [
-  {
-    id: 1,
-    name: 'iPhone 14 Pro OLED Display',
-    price: '$189.99',
-    rating: 4.9,
-    image: 'https://images.pexels.com/photos/788946/pexels-photo-788946.jpeg?auto=compress&cs=tinysrgb&w=600',
-    badge: 'Bestseller',
-  },
-  {
-    id: 2,
-    name: 'Premium Wireless Earbuds',
-    price: '$79.99',
-    rating: 4.8,
-    image: 'https://images.pexels.com/photos/3394650/pexels-photo-3394650.jpeg?auto=compress&cs=tinysrgb&w=600',
-    badge: 'New',
-  },
-  {
-    id: 3,
-    name: 'Magnetic Phone Case',
-    price: '$29.99',
-    rating: 4.7,
-    image: 'https://images.pexels.com/photos/4195325/pexels-photo-4195325.jpeg?auto=compress&cs=tinysrgb&w=600',
-    badge: 'Popular',
-  },
-  {
-    id: 4,
-    name: 'Fast Charging Cable Set',
-    price: '$24.99',
-    rating: 4.9,
-    image: 'https://images.pexels.com/photos/4526403/pexels-photo-4526403.jpeg?auto=compress&cs=tinysrgb&w=600',
-    badge: 'Bestseller',
-  },
-];
+import { ShoppingCart, Image as ImageIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
+import { db } from '../firebase/config';
+import { formatCurrency } from '../lib/currency';
+import { Product } from '../lib/types';
 
 export default function FeaturedProducts() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const featuredProductsQuery = query(
+          collection(db, 'products'),
+          orderBy('createdAt', 'desc'),
+          limit(4)
+        );
+        const snapshot = await getDocs(featuredProductsQuery);
+        const nextProducts = snapshot.docs.map((productDoc) => ({
+          id: productDoc.id,
+          ...productDoc.data(),
+          createdAt: productDoc.data().createdAt?.toDate?.(),
+          updatedAt: productDoc.data().updatedAt?.toDate?.(),
+        })) as Product[];
+
+        setProducts(nextProducts);
+      } catch (error) {
+        console.error('Error loading featured products:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void fetchProducts();
+  }, []);
+
   return (
-    <section id="accessories" className="py-32 bg-gradient-to-b from-white to-gray-50">
-      <div className="max-w-7xl mx-auto px-6 lg:px-8">
-        <div className="text-center mb-20">
-          <h2 className="text-5xl md:text-6xl font-bold tracking-tight text-gray-900 mb-6">
-            Featured Products
+    <section id="products" className="bg-gradient-to-b from-white to-gray-50 py-32">
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+        <div className="mb-20 text-center">
+          <h2 className="mb-6 text-5xl font-bold tracking-tight text-gray-900 md:text-6xl">
+            Latest Products
           </h2>
           <p className="text-xl text-gray-600">
-            Handpicked essentials for your devices
+            Live products pulled straight from the admin inventory
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {products.map((product) => (
-            <div
-              key={product.id}
-              className="group relative bg-white rounded-3xl overflow-hidden hover:shadow-2xl transition-all duration-500 hover:-translate-y-2"
-            >
-              {product.badge && (
-                <div className="absolute top-4 left-4 z-10 px-3 py-1 bg-gray-900 text-white text-xs font-medium rounded-full">
-                  {product.badge}
-                </div>
-              )}
+        {loading ? (
+          <div className="flex justify-center py-12">
+            <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600" />
+          </div>
+        ) : products.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-gray-300 bg-white p-12 text-center">
+            <p className="text-lg font-semibold text-gray-900">No products yet</p>
+            <p className="mt-2 text-gray-500">
+              Once an admin adds products, they will show up here automatically.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
+            {products.map((product) => (
+              <div
+                key={product.id}
+                className="group relative overflow-hidden rounded-3xl bg-white transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl"
+              >
+                {product.discountPercentage > 0 && (
+                  <div className="absolute left-4 top-4 z-10 rounded-full bg-gray-900 px-3 py-1 text-xs font-medium text-white">
+                    {product.discountPercentage}% OFF
+                  </div>
+                )}
 
-              <div className="relative h-72 bg-gray-100 overflow-hidden">
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                <div className="relative h-72 overflow-hidden bg-gray-100">
+                  {product.image ? (
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <ImageIcon className="h-12 w-12 text-gray-300" />
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+                </div>
+
+                <div className="p-6">
+                  {product.category && (
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-blue-600">
+                      {product.category}
+                    </p>
+                  )}
+                  <p className="mb-2 text-sm font-medium uppercase tracking-[0.2em] text-gray-400">
+                    {product.productCode}
+                  </p>
+                  <h3 className="line-clamp-2 text-lg font-semibold text-gray-900">{product.name}</h3>
+
+                  <div className="mt-4 flex items-center justify-between">
+                    <div className="flex items-end gap-2">
+                      <span className="text-2xl font-bold text-gray-900">
+                        {formatCurrency(product.sellingPrice)}
+                      </span>
+                      {product.actualPrice > product.sellingPrice && (
+                        <span className="pb-1 text-sm text-gray-400 line-through">
+                          {formatCurrency(product.actualPrice)}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`View ${product.name}`}
+                      className="rounded-full bg-gray-900 p-3 text-white transition-colors transition-transform group-hover:scale-110 group-hover:bg-gray-800"
+                    >
+                      <ShoppingCart className="h-5 w-5" />
+                    </button>
+                  </div>
+                </div>
               </div>
-
-              <div className="p-6">
-                <div className="flex items-center gap-1 mb-2">
-                  <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                  <span className="text-sm font-medium text-gray-700">{product.rating}</span>
-                </div>
-
-                <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-2">
-                  {product.name}
-                </h3>
-
-                <div className="flex items-center justify-between mt-4">
-                  <span className="text-2xl font-bold text-gray-900">{product.price}</span>
-                  <button className="p-3 bg-gray-900 text-white rounded-full hover:bg-gray-800 transition-colors group-hover:scale-110 transition-transform">
-                    <ShoppingCart className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="text-center mt-16">
-          <button className="px-8 py-4 bg-gray-900 text-white rounded-full font-medium hover:bg-gray-800 transition-all hover:scale-105">
-            View All Products
-          </button>
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
