@@ -1,0 +1,97 @@
+import emailjs from '@emailjs/browser';
+import { buildReportSummaryText, MonthlyReportData } from './monthlyReport';
+
+// Note: EmailJS free plans enforce monthly request quotas and attachment size/feature limits.
+// Check your EmailJS dashboard for your plan's current limits before sending large PDF reports.
+const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID?.trim();
+const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID?.trim();
+const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY?.trim();
+
+export function getMissingEmailConfigKeys(): string[] {
+  const missing: string[] = [];
+
+  if (!serviceId) missing.push('VITE_EMAILJS_SERVICE_ID');
+  if (!templateId) missing.push('VITE_EMAILJS_TEMPLATE_ID');
+  if (!publicKey) missing.push('VITE_EMAILJS_PUBLIC_KEY');
+
+  return missing;
+}
+
+export function isEmailServiceConfigured(): boolean {
+  return getMissingEmailConfigKeys().length === 0;
+}
+
+export interface SendReportResult {
+  sentTo: string[];
+  failed: { email: string; error: string }[];
+}
+
+export async function sendMonthlyReportEmail({
+  recipients,
+  report,
+  pdfBase64,
+  filename,
+}: {
+  recipients: string[];
+  report: MonthlyReportData;
+  pdfBase64: string;
+  filename: string;
+}): Promise<SendReportResult> {
+  if (!serviceId || !templateId || !publicKey) {
+    throw new Error(
+      `EmailJS is not configured. Missing: ${getMissingEmailConfigKeys().join(', ')}.`
+    );
+  }
+
+  const subject = `SpareTech Sales Report - ${report.monthLabel}`;
+  const summary = buildReportSummaryText(report);
+  const sentTo: string[] = [];
+  const failed: { email: string; error: string }[] = [];
+
+  // Send one EmailJS request per recipient so templates using {{to_email}} deliver reliably.
+  for (const recipient of recipients) {
+    try {
+      await emailjs.send(
+        serviceId,
+        templateId,
+        {
+          to_email: recipient,
+          subject,
+          summary,
+          filename,
+          attachment_base64: pdfBase64,
+          attachment: `data:application/pdf;base64,${pdfBase64}`,
+        },
+        { publicKey }
+      );
+      sentTo.push(recipient);
+    } catch (err) {
+      const message =
+        err && typeof err === 'object' && 'text' in err
+          ? String((err as { text?: unknown }).text)
+          : err instanceof Error
+            ? err.message
+            : 'Failed to send email.';
+      failed.push({ email: recipient, error: message });
+    }
+  }
+
+  return { sentTo, failed };
+}
+
+export function buildMailtoUrl({
+  recipients,
+  report,
+  filename,
+}: {
+  recipients: string[];
+  report: MonthlyReportData;
+  filename: string;
+}): string {
+  const to = recipients.map((email) => encodeURIComponent(email)).join(',');
+  const subject = encodeURIComponent(`SpareTech Sales Report - ${report.monthLabel}`);
+  const body = encodeURIComponent(
+    `${buildReportSummaryText(report)}\n\nPlease attach the downloaded PDF report: ${filename}`
+  );
+  return `mailto:${to}?subject=${subject}&body=${body}`;
+}

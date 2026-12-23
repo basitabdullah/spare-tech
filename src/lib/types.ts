@@ -49,18 +49,24 @@ export interface HeroSlide {
   updatedAt?: Date;
 }
 
+export type SaleSource = 'catalog' | 'manual';
+
 export interface SaleLineItem {
   productId: string;
   productName: string;
   productCode: string;
   quantity: number;
+  actualPrice?: number;
   unitPrice: number;
+  soldPrice?: number;
   lineTotal: number;
+  profit?: number;
   image?: string;
 }
 
 export interface Sale {
   id: string;
+  source?: SaleSource;
   productId?: string;
   productName?: string;
   productCode?: string;
@@ -68,18 +74,26 @@ export interface Sale {
   customerPhone?: string;
   customerEmail?: string;
   quantity?: number;
+  actualPrice?: number;
   unitPrice?: number;
+  soldPrice?: number;
+  totalActualAmount?: number;
+  profit?: number;
   items?: SaleLineItem[];
   totalAmount: number;
   saleDate?: Date;
   createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export interface SaleInput {
+  source?: SaleSource;
   items: SaleLineItem[];
   customerName?: string;
   customerPhone?: string;
   customerEmail?: string;
   quantity: number;
+  totalActualAmount?: number;
   totalAmount: number;
+  profit?: number;
 }

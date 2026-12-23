@@ -44,13 +44,13 @@ export default function Categories() {
   }, []);
 
   return (
-    <section id="categories" className="py-32 bg-white">
-      <div className="max-w-7xl mx-auto px-6 lg:px-8">
-        <div className="text-center mb-20">
-          <h2 className="text-5xl md:text-6xl font-bold tracking-tight text-gray-900 mb-6">
+    <section id="categories" className="bg-white py-16 sm:py-24 lg:py-32">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 text-center sm:mb-16 lg:mb-20">
+          <h2 className="mb-4 text-3xl font-bold tracking-tight text-gray-900 sm:mb-6 sm:text-5xl md:text-6xl">
             Everything you need.
           </h2>
-          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+          <p className="mx-auto max-w-2xl text-base text-gray-600 sm:text-xl">
             Browse our extensive collection of mobile parts and accessories
           </p>
         </div>
@@ -60,14 +60,14 @@ export default function Categories() {
             <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-gray-900" />
           </div>
         ) : categories.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-gray-300 bg-gray-50 p-12 text-center">
-            <h3 className="text-2xl font-semibold text-gray-900">No categories yet</h3>
-            <p className="mt-3 text-gray-600">
+          <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-8 text-center sm:rounded-3xl sm:p-12">
+            <h3 className="text-xl font-semibold text-gray-900 sm:text-2xl">No categories yet</h3>
+            <p className="mt-3 text-sm text-gray-600 sm:text-base">
               Product categories will appear here once you create products with your own category names.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 lg:gap-8">
             {categories.map((category) => {
               const categoryIcon =
                 getCategoryIconOption(category.iconKey) ??
@@ -77,21 +77,22 @@ export default function Categories() {
               return (
                 <div
                   key={category.id}
-                  className="group relative p-8 bg-gray-50 rounded-3xl hover:bg-white hover:shadow-2xl transition-all duration-500 cursor-pointer hover:-translate-y-2"
+                  className="group relative min-w-0 cursor-pointer rounded-2xl bg-gray-50 p-4 transition-all duration-500 hover:bg-white hover:shadow-2xl sm:rounded-3xl sm:p-6 lg:p-8 lg:hover:-translate-y-2"
                 >
-                  <div className="mb-6 inline-block p-4 bg-white rounded-2xl group-hover:bg-gray-900 transition-colors duration-500 shadow-lg">
+                  <div className="mb-4 inline-block rounded-xl bg-white p-3 shadow-lg transition-colors duration-500 group-hover:bg-gray-900 sm:mb-6 sm:rounded-2xl sm:p-4">
                     {Icon ? (
                       <Icon
                         className="text-gray-900 transition-colors duration-500 group-hover:text-white"
-                        style={{ fontSize: 32 }}
+                        style={{ fontSize: 28 }}
                       />
                     ) : null}
                   </div>
-                  <h3 className="text-2xl font-semibold text-gray-900 mb-3">
+                  <h3 className="mb-1.5 break-words text-base font-semibold text-gray-900 sm:mb-3 sm:text-2xl">
                     {category.name}
                   </h3>
-                  <p className="text-gray-600 leading-relaxed">
-                    {category.count} product{category.count === 1 ? '' : 's'} currently listed in this category.
+                  <p className="text-xs leading-relaxed text-gray-600 sm:text-base">
+                    {category.count} product{category.count === 1 ? '' : 's'} listed
+                    <span className="hidden sm:inline"> in this category</span>.
                   </p>
                 </div>
               );

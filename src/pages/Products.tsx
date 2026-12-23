@@ -314,11 +314,11 @@ export default function Products() {
   );
 
   return (
-    <div className="p-6">
-      <div className="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="p-4 sm:p-6">
+      <div className="mb-6 flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Products</h1>
-          <p className="text-gray-600">Manage your product inventory</p>
+          <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">Products</h1>
+          <p className="text-sm text-gray-600 sm:text-base">Manage your product inventory</p>
         </div>
         <button
           type="button"
@@ -326,7 +326,7 @@ export default function Products() {
             resetForm();
             setShowModal(true);
           }}
-          className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white transition hover:bg-blue-700 sm:w-auto"
         >
           <Plus className="h-5 w-5" />
           Add Product
@@ -337,10 +337,10 @@ export default function Products() {
         <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
         <input
           type="text"
-          placeholder="Search by name, product code, or category..."
+          placeholder="Search name, code, or category..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full rounded-lg border border-gray-300 py-3 pl-10 pr-4 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+          className="min-h-[44px] w-full rounded-lg border border-gray-300 py-3 pl-10 pr-4 text-base outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
         />
       </div>
 
@@ -354,59 +354,62 @@ export default function Products() {
           <p className="text-gray-500">No products found</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredProducts.map((product) => (
             <div
               key={product.id}
-              className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md"
+              className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md"
             >
-              <div className="relative aspect-square bg-gray-100">
+              <div className="relative aspect-square w-full flex-shrink-0 overflow-hidden bg-gray-100">
                 {product.image ? (
                   <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
-                    <ImageIcon className="h-12 w-12 text-gray-300" />
+                    <ImageIcon className="h-10 w-10 text-gray-300 sm:h-12 sm:w-12" />
                   </div>
                 )}
                 {product.discountPercentage > 0 && (
-                  <span className="absolute right-2 top-2 rounded bg-red-500 px-2 py-1 text-xs font-bold text-white">
+                  <span className="absolute right-2 top-2 rounded bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white sm:px-2 sm:py-1 sm:text-xs">
                     {product.discountPercentage}% OFF
                   </span>
                 )}
               </div>
 
-              <div className="p-4">
+              <div className="flex flex-1 flex-col p-3 sm:p-4">
                 {product.category && (
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-blue-600">
+                  <p className="mb-1 truncate text-[10px] font-semibold uppercase tracking-wide text-blue-600 sm:text-xs">
                     {product.category}
                   </p>
                 )}
-                <p className="mb-1 text-xs text-gray-500">{product.productCode}</p>
-                <h3 className="mb-2 truncate font-semibold text-gray-900">{product.name}</h3>
-                <div className="mb-3 flex items-center gap-2">
-                  <span className="text-lg font-bold text-blue-600">
+                <p className="mb-1 truncate text-[11px] text-gray-500 sm:text-xs">{product.productCode}</p>
+                <h3 className="mb-2 line-clamp-2 text-sm font-semibold text-gray-900 sm:text-base">
+                  {product.name}
+                </h3>
+                <div className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span className="text-base font-bold text-blue-600 sm:text-lg">
                     {formatCurrency(product.sellingPrice)}
                   </span>
                   {product.discountPercentage > 0 && (
-                    <span className="text-sm text-gray-400 line-through">
+                    <span className="text-xs text-gray-400 line-through sm:text-sm">
                       {formatCurrency(product.actualPrice)}
                     </span>
                   )}
                 </div>
 
-                <div className="flex gap-2">
+                <div className="mt-auto flex gap-2">
                   <button
                     type="button"
                     onClick={() => handleEdit(product)}
-                    className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-gray-100 py-2 text-sm text-gray-700 transition hover:bg-gray-200"
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-lg bg-gray-100 px-2 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-200"
                   >
-                    <Edit className="h-4 w-4" />
-                    Edit
+                    <Edit className="h-4 w-4 flex-shrink-0" />
+                    <span>Edit</span>
                   </button>
                   <button
                     type="button"
+                    aria-label={`Delete ${product.name}`}
                     onClick={() => void handleDelete(product)}
-                    className="flex items-center justify-center gap-1 rounded-lg bg-red-50 px-3 py-2 text-red-600 transition hover:bg-red-100"
+                    className="flex min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center rounded-lg bg-red-50 px-2.5 py-2 text-red-600 transition hover:bg-red-100"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -418,25 +421,26 @@ export default function Products() {
       )}
 
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b p-6">
-              <h2 className="text-xl font-bold text-gray-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white p-4 sm:p-6">
+              <h2 className="text-lg font-bold text-gray-900 sm:text-xl">
                 {editingProduct ? 'Edit Product' : 'Add New Product'}
               </h2>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => {
                   setShowModal(false);
                   resetForm();
                 }}
-                className="rounded-lg p-2 transition hover:bg-gray-100"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg transition hover:bg-gray-100"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 p-6">
+            <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-6">
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">Product Code</label>
                 <input
@@ -445,7 +449,7 @@ export default function Products() {
                   value={formData.productCode}
                   onChange={handleInputChange}
                   required
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                  className="min-h-[44px] w-full rounded-lg border border-gray-300 px-4 py-2.5 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                   placeholder="e.g., PRD-001"
                 />
               </div>
@@ -458,7 +462,7 @@ export default function Products() {
                   value={formData.name}
                   onChange={handleInputChange}
                   required
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                  className="min-h-[44px] w-full rounded-lg border border-gray-300 px-4 py-2.5 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                   placeholder="e.g., Laptop Stand"
                 />
               </div>
@@ -472,7 +476,7 @@ export default function Products() {
                   onChange={handleInputChange}
                   list="product-category-suggestions"
                   required
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                  className="min-h-[44px] w-full rounded-lg border border-gray-300 px-4 py-2.5 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                   placeholder="e.g., Cables, Cases, Displays"
                 />
                 <datalist id="product-category-suggestions">
@@ -487,22 +491,22 @@ export default function Products() {
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">Category Icon</label>
-                <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+                <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 sm:p-4">
                   <div className="flex items-center gap-3 rounded-xl bg-white p-3 shadow-sm">
-                    <div className="rounded-2xl bg-blue-50 p-3 text-blue-600">
+                    <div className="flex-shrink-0 rounded-2xl bg-blue-50 p-3 text-blue-600">
                       {SelectedCategoryIcon ? <SelectedCategoryIcon style={{ fontSize: 28 }} /> : null}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-medium text-gray-900">
+                      <p className="truncate font-medium text-gray-900">
                         {selectedCategoryIcon?.label || 'Category icon'}
                       </p>
-                      <p className="text-sm text-gray-500">
+                      <p className="break-words text-xs text-gray-500 sm:text-sm">
                         Shared across all products in {categoryLabel}.
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-3 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2">
+                  <div className="mt-3 max-h-60 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 sm:max-h-72">
                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                       {CATEGORY_ICON_OPTIONS.map((option) => {
                         const isSelected = categoryIconKey === option.key;
@@ -515,7 +519,7 @@ export default function Products() {
                               setSelectedCategoryIconKey(option.key);
                               setIsCategoryIconDirty(true);
                             }}
-                            className={`rounded-xl border px-2 py-3 text-center transition ${
+                            className={`min-h-[44px] rounded-xl border px-2 py-2.5 text-center transition ${
                               isSelected
                                 ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-sm'
                                 : 'border-gray-200 bg-white text-gray-600 hover:border-blue-300 hover:bg-blue-50/50'
@@ -523,9 +527,9 @@ export default function Products() {
                             title={option.label}
                           >
                             <div className="flex justify-center">
-                              <option.Icon style={{ fontSize: 26 }} />
+                              <option.Icon style={{ fontSize: 24 }} />
                             </div>
-                            <p className="mt-2 truncate text-[11px] font-medium">{option.label}</p>
+                            <p className="mt-1.5 truncate text-[11px] font-medium">{option.label}</p>
                           </button>
                         );
                       })}
@@ -537,7 +541,7 @@ export default function Products() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-sm font-medium text-gray-700">Actual Price (₹)</label>
                   <input
@@ -548,7 +552,7 @@ export default function Products() {
                     required
                     min="0"
                     step="0.01"
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                    className="min-h-[44px] w-full rounded-lg border border-gray-300 px-4 py-2.5 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                     placeholder="0.00"
                   />
                 </div>
@@ -562,7 +566,7 @@ export default function Products() {
                     required
                     min="0"
                     step="0.01"
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                    className="min-h-[44px] w-full rounded-lg border border-gray-300 px-4 py-2.5 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                     placeholder="0.00"
                   />
                 </div>
@@ -570,13 +574,13 @@ export default function Products() {
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">Product Image</label>
-                <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-gray-300 px-4 py-3 transition hover:border-blue-400 hover:bg-blue-50/40">
-                  <Upload className="h-5 w-5 text-blue-600" />
-                  <div>
-                    <p className="font-medium text-gray-900">
+                <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg border border-dashed border-gray-300 px-4 py-3 transition hover:border-blue-400 hover:bg-blue-50/40">
+                  <Upload className="h-5 w-5 flex-shrink-0 text-blue-600" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-gray-900 sm:text-base">
                       {selectedImageFile ? selectedImageFile.name : 'Upload an image file'}
                     </p>
-                    <p className="text-sm text-gray-500">PNG, JPG, WEBP and other image formats are supported.</p>
+                    <p className="text-xs text-gray-500 sm:text-sm">PNG, JPG, WEBP and other image formats are supported.</p>
                   </div>
                   <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
                 </label>
@@ -601,15 +605,15 @@ export default function Products() {
                         </div>
                       )}
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       {formData.category && (
-                        <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
+                        <p className="truncate text-xs font-semibold uppercase tracking-wide text-blue-600">
                           {formData.category}
                         </p>
                       )}
-                      <p className="font-medium text-gray-900">{formData.productCode || 'Code'}</p>
-                      <p className="text-gray-600">{formData.name}</p>
-                      <div className="mt-1 flex items-center gap-2">
+                      <p className="truncate font-medium text-gray-900">{formData.productCode || 'Code'}</p>
+                      <p className="truncate text-gray-600">{formData.name}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
                         <span className="font-bold text-blue-600">
                           {formatCurrency(formData.sellingPrice || 0)}
                         </span>
@@ -624,21 +628,21 @@ export default function Products() {
                 </div>
               )}
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row">
                 <button
                   type="button"
                   onClick={() => {
                     setShowModal(false);
                     resetForm();
                   }}
-                  className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-gray-700 transition hover:bg-gray-50"
+                  className="min-h-[44px] flex-1 rounded-lg border border-gray-300 px-4 py-2.5 font-medium text-gray-700 transition hover:bg-gray-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700 disabled:opacity-50"
+                  className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
                 >
                   {saving ? (
                     <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />

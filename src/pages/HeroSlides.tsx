@@ -198,11 +198,11 @@ export default function HeroSlides() {
   };
 
   return (
-    <div className="p-6">
-      <div className="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="p-4 sm:p-6">
+      <div className="mb-6 flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Home Carousel</h1>
-          <p className="text-gray-600">Manage the slides shown in the storefront hero section.</p>
+          <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">Home Carousel</h1>
+          <p className="text-sm text-gray-600 sm:text-base">Manage the slides shown in the storefront hero section.</p>
         </div>
         <button
           type="button"
@@ -210,25 +210,25 @@ export default function HeroSlides() {
             resetForm();
             setShowModal(true);
           }}
-          className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white transition hover:bg-blue-700 sm:w-auto"
         >
           <Plus className="h-5 w-5" />
           Add Slide
         </button>
       </div>
 
-      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
-          <p className="text-sm font-medium text-gray-500">Total Slides</p>
-          <p className="mt-2 text-3xl font-bold text-gray-900">{slides.length}</p>
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-200 sm:p-5">
+          <p className="text-xs font-medium text-gray-500 sm:text-sm">Total Slides</p>
+          <p className="mt-1.5 text-2xl font-bold text-gray-900 sm:mt-2 sm:text-3xl">{slides.length}</p>
         </div>
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
-          <p className="text-sm font-medium text-gray-500">Active on Home</p>
-          <p className="mt-2 text-3xl font-bold text-gray-900">{activeSlidesCount}</p>
+        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-200 sm:p-5">
+          <p className="text-xs font-medium text-gray-500 sm:text-sm">Active on Home</p>
+          <p className="mt-1.5 text-2xl font-bold text-gray-900 sm:mt-2 sm:text-3xl">{activeSlidesCount}</p>
         </div>
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
-          <p className="text-sm font-medium text-gray-500">Heads Up</p>
-          <p className="mt-2 text-sm leading-6 text-gray-600">
+        <div className="col-span-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-200 sm:p-5 md:col-span-1">
+          <p className="text-xs font-medium text-gray-500 sm:text-sm">Heads Up</p>
+          <p className="mt-1.5 text-xs leading-5 text-gray-600 sm:mt-2 sm:text-sm sm:leading-6">
             Deleting a slide removes it from Firestore only. Cloudinary asset deletion still needs a
             signed server-side request.
           </p>
@@ -240,19 +240,19 @@ export default function HeroSlides() {
           <div className="mx-auto h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600" />
         </div>
       ) : slides.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-gray-300 bg-white p-12 text-center">
-          <Images className="mx-auto mb-4 h-14 w-14 text-gray-300" />
-          <h2 className="text-xl font-semibold text-gray-900">No hero slides yet</h2>
-          <p className="mt-2 text-gray-500">
+        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center sm:rounded-3xl sm:p-12">
+          <Images className="mx-auto mb-4 h-12 w-12 text-gray-300 sm:h-14 sm:w-14" />
+          <h2 className="text-lg font-semibold text-gray-900 sm:text-xl">No hero slides yet</h2>
+          <p className="mt-2 text-sm text-gray-500 sm:text-base">
             Add a few polished images here and they will rotate automatically on the storefront.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-2">
           {slides.map((slide) => (
             <article
               key={slide.id}
-              className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-200"
+              className="min-w-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-200 sm:rounded-3xl"
             >
               <div className="relative aspect-[16/9] overflow-hidden bg-gray-100">
                 <img
@@ -260,13 +260,13 @@ export default function HeroSlides() {
                   alt={slide.altText || slide.title}
                   className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                <div className="absolute left-4 top-4 flex items-center gap-2">
-                  <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-gray-900">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5 sm:left-4 sm:top-4 sm:gap-2">
+                  <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-900 sm:px-3 sm:text-xs sm:tracking-[0.2em]">
                     Order {slide.sortOrder}
                   </span>
                   <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    className={`rounded-full px-2.5 py-1 text-[10px] font-semibold sm:px-3 sm:text-xs ${
                       slide.isActive !== false
                         ? 'bg-emerald-500/90 text-white'
                         : 'bg-gray-900/70 text-white'
@@ -275,34 +275,36 @@ export default function HeroSlides() {
                     {slide.isActive !== false ? 'Active' : 'Hidden'}
                   </span>
                 </div>
-                <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+                <div className="absolute inset-x-0 bottom-0 p-3.5 text-white sm:p-5">
                   {slide.eyebrow && (
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.24em] text-blue-200">
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-200 sm:mb-2 sm:text-xs sm:tracking-[0.24em]">
                       {slide.eyebrow}
                     </p>
                   )}
-                  <h2 className="max-w-xl text-2xl font-semibold">{slide.title}</h2>
+                  <h2 className="line-clamp-2 max-w-xl text-lg font-semibold sm:text-2xl">{slide.title}</h2>
                   {slide.description && (
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-white/80">{slide.description}</p>
+                    <p className="mt-1 line-clamp-2 max-w-2xl text-xs leading-5 text-white/80 sm:mt-2 sm:text-sm sm:leading-6">
+                      {slide.description}
+                    </p>
                   )}
                 </div>
               </div>
 
-              <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-gray-900">
                     Alt text: {slide.altText || slide.title}
                   </p>
-                  <p className="mt-1 text-sm text-gray-500">
+                  <p className="mt-1 text-xs text-gray-500 sm:text-sm">
                     Updated {slide.updatedAt?.toLocaleDateString() || 'recently'}
                   </p>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex gap-2 sm:flex-shrink-0">
                   <button
                     type="button"
                     onClick={() => handleEdit(slide)}
-                    className="flex items-center gap-2 rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-200"
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-200 sm:flex-none"
                   >
                     <Edit className="h-4 w-4" />
                     Edit
@@ -310,7 +312,7 @@ export default function HeroSlides() {
                   <button
                     type="button"
                     onClick={() => void handleDelete(slide)}
-                    className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-100"
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-100 sm:flex-none"
                   >
                     <Trash2 className="h-4 w-4" />
                     Delete
@@ -323,31 +325,32 @@ export default function HeroSlides() {
       )}
 
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b p-6">
-              <div>
-                <h2 className="text-xl font-bold text-gray-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+          <div className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl sm:rounded-3xl">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b bg-white p-4 sm:items-center sm:p-6">
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold text-gray-900 sm:text-xl">
                   {editingSlide ? 'Edit Slide' : 'Add Hero Slide'}
                 </h2>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-xs text-gray-500 sm:text-sm">
                   Upload an image and choose how it should appear in the storefront carousel.
                 </p>
               </div>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => {
                   setShowModal(false);
                   resetForm();
                 }}
-                className="rounded-lg p-2 transition hover:bg-gray-100"
+                className="flex min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center rounded-lg transition hover:bg-gray-100"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="grid gap-6 p-6 lg:grid-cols-[1.1fr,0.9fr]">
-              <div className="space-y-4">
+            <form onSubmit={handleSubmit} className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[1.1fr,0.9fr]">
+              <div className="min-w-0 space-y-4">
                 <div>
                   <label className="mb-1 block text-sm font-medium text-gray-700">Eyebrow</label>
                   <input
@@ -355,7 +358,7 @@ export default function HeroSlides() {
                     name="eyebrow"
                     value={formData.eyebrow}
                     onChange={handleInputChange}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                    className="min-h-[44px] w-full rounded-lg border border-gray-300 px-4 py-2.5 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                     placeholder="e.g., New arrival"
                   />
                 </div>
@@ -368,7 +371,7 @@ export default function HeroSlides() {
                     value={formData.title}
                     onChange={handleInputChange}
                     required
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                    className="min-h-[44px] w-full rounded-lg border border-gray-300 px-4 py-2.5 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                     placeholder="e.g., Premium Accessories That Sell Fast"
                   />
                 </div>
@@ -380,7 +383,7 @@ export default function HeroSlides() {
                     value={formData.description}
                     onChange={handleInputChange}
                     rows={4}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                     placeholder="Short supporting text for the slide overlay."
                   />
                 </div>
@@ -392,7 +395,7 @@ export default function HeroSlides() {
                     name="altText"
                     value={formData.altText}
                     onChange={handleInputChange}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                    className="min-h-[44px] w-full rounded-lg border border-gray-300 px-4 py-2.5 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                     placeholder="Describe the image for accessibility"
                   />
                 </div>
@@ -406,40 +409,40 @@ export default function HeroSlides() {
                       value={formData.sortOrder}
                       onChange={handleInputChange}
                       min="0"
-                      className="w-full rounded-lg border border-gray-300 px-4 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                      className="min-h-[44px] w-full rounded-lg border border-gray-300 px-4 py-2.5 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
-                  <label className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
+                  <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
                     <input
                       type="checkbox"
                       name="isActive"
                       checked={formData.isActive}
                       onChange={handleInputChange}
-                      className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      className="h-5 w-5 flex-shrink-0 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                     />
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-medium text-gray-900">Show on home</p>
                       <p className="text-xs text-gray-500">
                         {formData.isActive ? 'Visible in the carousel' : 'Saved but hidden'}
                       </p>
                     </div>
                     {formData.isActive ? (
-                      <Eye className="ml-auto h-4 w-4 text-emerald-600" />
+                      <Eye className="ml-auto h-4 w-4 flex-shrink-0 text-emerald-600" />
                     ) : (
-                      <EyeOff className="ml-auto h-4 w-4 text-gray-400" />
+                      <EyeOff className="ml-auto h-4 w-4 flex-shrink-0 text-gray-400" />
                     )}
                   </label>
                 </div>
 
                 <div>
                   <label className="mb-1 block text-sm font-medium text-gray-700">Slide Image</label>
-                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-gray-300 px-4 py-3 transition hover:border-blue-400 hover:bg-blue-50/40">
-                    <Upload className="h-5 w-5 text-blue-600" />
-                    <div className="flex-1">
-                      <p className="font-medium text-gray-900">
+                  <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-dashed border-gray-300 px-4 py-3 transition hover:border-blue-400 hover:bg-blue-50/40">
+                    <Upload className="h-5 w-5 flex-shrink-0 text-blue-600" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-gray-900 sm:text-base">
                         {selectedImageFile ? selectedImageFile.name : 'Upload a carousel image'}
                       </p>
-                      <p className="text-sm text-gray-500">
+                      <p className="text-xs text-gray-500 sm:text-sm">
                         Wide images work best. Cloudinary handles the upload.
                       </p>
                     </div>
@@ -454,9 +457,9 @@ export default function HeroSlides() {
                 )}
               </div>
 
-              <div className="space-y-4">
+              <div className="min-w-0 space-y-4">
                 <p className="text-sm font-medium text-gray-700">Preview</p>
-                <div className="overflow-hidden rounded-[2rem] bg-gray-900 shadow-2xl">
+                <div className="overflow-hidden rounded-2xl bg-gray-900 shadow-2xl sm:rounded-[2rem]">
                   <div className="relative aspect-[4/3] overflow-hidden">
                     {previewImage ? (
                       <img
@@ -470,16 +473,16 @@ export default function HeroSlides() {
                       </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
-                    <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+                    <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-5">
                       {formData.eyebrow && (
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.24em] text-blue-200">
+                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-200 sm:mb-2 sm:text-xs sm:tracking-[0.24em]">
                           {formData.eyebrow}
                         </p>
                       )}
-                      <h3 className="text-2xl font-semibold">
+                      <h3 className="line-clamp-2 text-lg font-semibold sm:text-2xl">
                         {formData.title || 'Your slide title'}
                       </h3>
-                      <p className="mt-2 text-sm leading-6 text-white/75">
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-white/75 sm:mt-2 sm:text-sm sm:leading-6">
                         {formData.description || 'Add a short description to make the carousel feel more editorial and polished.'}
                       </p>
                     </div>
@@ -495,21 +498,21 @@ export default function HeroSlides() {
                 </div>
               </div>
 
-              <div className="flex gap-3 lg:col-span-2">
+              <div className="flex flex-col-reverse gap-3 sm:flex-row lg:col-span-2">
                 <button
                   type="button"
                   onClick={() => {
                     setShowModal(false);
                     resetForm();
                   }}
-                  className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-gray-700 transition hover:bg-gray-50"
+                  className="min-h-[44px] flex-1 rounded-lg border border-gray-300 px-4 py-2.5 font-medium text-gray-700 transition hover:bg-gray-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700 disabled:opacity-50"
+                  className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
                 >
                   {saving ? (
                     <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />

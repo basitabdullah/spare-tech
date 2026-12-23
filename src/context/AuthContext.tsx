@@ -4,6 +4,7 @@ import {
   User,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
@@ -19,6 +20,7 @@ interface AuthContextType {
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<UserRole>;
   signup: (email: string, password: string) => Promise<UserRole>;
+  resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -167,6 +169,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return nextProfile.role;
   };
 
+  const resetPassword = async (email: string) => {
+    await sendPasswordResetEmail(auth, email.trim());
+  };
+
   const logout = async () => {
     await signOut(auth);
     setProfile(null);
@@ -181,6 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin: profile?.role === 'admin',
       login,
       signup,
+      resetPassword,
       logout,
     }),
     [loading, profile, user]

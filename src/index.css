@@ -5,14 +5,29 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    overflow-x: clip;
   }
 
   body {
     @apply bg-white font-sans text-gray-900 antialiased;
+    overflow-x: clip;
   }
 
   #root {
-    @apply font-sans;
+    @apply font-sans min-h-screen;
+  }
+
+  @media (min-width: 640px) {
+    html {
+      scroll-padding-top: 5.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      scroll-padding-top: 6.5rem;
+    }
   }
 }
 

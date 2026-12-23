@@ -21,6 +21,10 @@ export function getFirebaseAuthErrorMessage(error: unknown): string {
       return 'Choose a password with at least 6 characters.';
     case 'auth/invalid-email':
       return 'Enter a valid email address.';
+    case 'auth/missing-email':
+      return 'Please enter your email address first.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment and try again.';
     default:
       return error.message || 'Authentication failed. Please try again.';
   }

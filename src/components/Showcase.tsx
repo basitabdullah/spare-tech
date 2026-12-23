@@ -2,24 +2,27 @@ import { Award, Truck, Shield, Headphones } from 'lucide-react';
 
 export default function Showcase() {
   return (
-    <section id="parts" className="py-32 bg-gray-900 text-white relative overflow-hidden">
+    <section id="parts" className="relative overflow-hidden bg-gray-900 py-16 text-white sm:py-24 lg:py-32">
       <div className="absolute inset-0 opacity-10">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-gray-500 rounded-full blur-3xl" />
+        <div className="absolute left-1/4 top-0 h-96 w-96 rounded-full bg-blue-500 blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 h-96 w-96 rounded-full bg-gray-500 blur-3xl" />
       </div>
 
-      <div className="relative max-w-7xl mx-auto px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center mb-32">
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-16 grid grid-cols-1 items-center gap-10 sm:mb-24 lg:mb-32 lg:grid-cols-2 lg:gap-16">
           <div>
-            <h2 className="text-5xl md:text-6xl font-bold tracking-tight mb-6">
+            <h2 className="mb-4 text-3xl font-bold tracking-tight sm:mb-6 sm:text-5xl md:text-6xl">
               Premium Quality.
               <br />
               <span className="text-gray-400">Always.</span>
             </h2>
-            <p className="text-xl text-gray-300 leading-relaxed mb-8">
+            <p className="mb-6 text-base leading-relaxed text-gray-300 sm:mb-8 sm:text-xl">
               We source only the finest quality parts and accessories, ensuring your devices get the treatment they deserve.
             </p>
-            <button className="px-8 py-4 bg-white text-gray-900 rounded-full font-medium hover:bg-gray-100 transition-all hover:scale-105">
+            <button
+              type="button"
+              className="min-h-[48px] w-full rounded-full bg-white px-8 py-3.5 font-medium text-gray-900 transition-all hover:bg-gray-100 sm:w-auto sm:hover:scale-105"
+            >
               Learn More
             </button>
           </div>
@@ -29,42 +32,42 @@ export default function Showcase() {
             <img
               src="https://images.pexels.com/photos/1092644/pexels-photo-1092644.jpeg?auto=compress&cs=tinysrgb&w=1200"
               alt="Quality parts"
-              className="relative rounded-3xl shadow-2xl hover:scale-105 transition-transform duration-500"
+              className="relative aspect-[4/3] w-full rounded-2xl object-cover shadow-2xl transition-transform duration-500 sm:rounded-3xl sm:hover:scale-105"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          <div className="text-center group">
-            <div className="inline-flex p-4 bg-white/10 rounded-2xl mb-4 group-hover:bg-white/20 transition-colors">
-              <Award className="w-8 h-8" />
+        <div className="grid grid-cols-2 gap-6 lg:grid-cols-4 lg:gap-8">
+          <div className="group text-center">
+            <div className="mb-3 inline-flex rounded-2xl bg-white/10 p-3.5 transition-colors group-hover:bg-white/20 sm:mb-4 sm:p-4">
+              <Award className="h-7 w-7 sm:h-8 sm:w-8" />
             </div>
-            <h3 className="text-xl font-semibold mb-2">Certified Quality</h3>
-            <p className="text-gray-400">All products tested and verified</p>
+            <h3 className="mb-1 text-base font-semibold sm:mb-2 sm:text-xl">Certified Quality</h3>
+            <p className="text-xs text-gray-400 sm:text-base">All products tested and verified</p>
           </div>
 
-          <div className="text-center group">
-            <div className="inline-flex p-4 bg-white/10 rounded-2xl mb-4 group-hover:bg-white/20 transition-colors">
-              <Truck className="w-8 h-8" />
+          <div className="group text-center">
+            <div className="mb-3 inline-flex rounded-2xl bg-white/10 p-3.5 transition-colors group-hover:bg-white/20 sm:mb-4 sm:p-4">
+              <Truck className="h-7 w-7 sm:h-8 sm:w-8" />
             </div>
-            <h3 className="text-xl font-semibold mb-2">Fast Delivery</h3>
-            <p className="text-gray-400">Express shipping available</p>
+            <h3 className="mb-1 text-base font-semibold sm:mb-2 sm:text-xl">Fast Delivery</h3>
+            <p className="text-xs text-gray-400 sm:text-base">Express shipping available</p>
           </div>
 
-          <div className="text-center group">
-            <div className="inline-flex p-4 bg-white/10 rounded-2xl mb-4 group-hover:bg-white/20 transition-colors">
-              <Shield className="w-8 h-8" />
+          <div className="group text-center">
+            <div className="mb-3 inline-flex rounded-2xl bg-white/10 p-3.5 transition-colors group-hover:bg-white/20 sm:mb-4 sm:p-4">
+              <Shield className="h-7 w-7 sm:h-8 sm:w-8" />
             </div>
-            <h3 className="text-xl font-semibold mb-2">Warranty</h3>
-            <p className="text-gray-400">90-day guarantee on all parts</p>
+            <h3 className="mb-1 text-base font-semibold sm:mb-2 sm:text-xl">Warranty</h3>
+            <p className="text-xs text-gray-400 sm:text-base">90-day guarantee on all parts</p>
           </div>
 
-          <div className="text-center group">
-            <div className="inline-flex p-4 bg-white/10 rounded-2xl mb-4 group-hover:bg-white/20 transition-colors">
-              <Headphones className="w-8 h-8" />
+          <div className="group text-center">
+            <div className="mb-3 inline-flex rounded-2xl bg-white/10 p-3.5 transition-colors group-hover:bg-white/20 sm:mb-4 sm:p-4">
+              <Headphones className="h-7 w-7 sm:h-8 sm:w-8" />
             </div>
-            <h3 className="text-xl font-semibold mb-2">Expert Support</h3>
-            <p className="text-gray-400">24/7 technical assistance</p>
+            <h3 className="mb-1 text-base font-semibold sm:mb-2 sm:text-xl">Expert Support</h3>
+            <p className="text-xs text-gray-400 sm:text-base">24/7 technical assistance</p>
           </div>
         </div>
       </div>
