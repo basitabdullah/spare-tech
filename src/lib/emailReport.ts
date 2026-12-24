@@ -1,6 +1,7 @@
 import emailjs from '@emailjs/browser';
 import { isCloudinaryConfigured, uploadPdfToCloudinary } from './cloudinary';
 import {
+  buildReportEmailHtml,
   buildReportSummaryText,
   generateMonthlyReportPdf,
   GeneratedPdfResult,
@@ -9,8 +10,9 @@ import {
 } from './monthlyReport';
 
 // EmailJS Free plan silently drops attachment params and limits variables to 50 KB.
-// Always upload the compressed PDF to Cloudinary first and send only small link + summary params.
-const MAX_SUMMARY_BYTES = 35_000;
+// Always upload the compressed PDF to Cloudinary first and send only small link + formatted summary/HTML params.
+const MAX_SUMMARY_BYTES = 16_000;
+const MAX_HTML_BYTES = 26_000;
 
 const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID?.trim();
 const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID?.trim();
@@ -65,12 +67,11 @@ function extractEmailJsError(err: unknown): string {
   return 'Failed to send email.';
 }
 
-function clampSummaryText(text: string, maxBytes: number): string {
+function clampTextBytes(text: string, maxBytes: number, suffix = ''): string {
   const encoder = new TextEncoder();
   if (encoder.encode(text).length <= maxBytes) {
     return text;
   }
-  const suffix = '\n... (truncated for email size limit; download full PDF in SpareTech Admin)';
   let trimmed = text;
   while (trimmed.length > 0 && encoder.encode(trimmed + suffix).length > maxBytes) {
     trimmed = trimmed.slice(0, Math.floor(trimmed.length * 0.85));
@@ -104,8 +105,8 @@ async function sendBatchViaEmailJs(
 }
 
 /**
- * Sends a monthly report via EmailJS with small text/link params ONLY (no attachment param):
- *  1) Always upload compressed PDF to Cloudinary unsigned (folder: sparetech-reports) -> secure_url
+ * Sends a monthly report via EmailJS with small text/link/HTML params ONLY (no attachment param):
+ *  1) Always upload compressed PDF to Cloudinary unsigned (folder: sparetech-reports, .pdf ext)
  *  2) If Cloudinary fails, try Firebase Storage upload -> download URL
  *  3) Else send summary-only email (totals, 35/35/30 allocation, items) with clear warning
  */
@@ -139,16 +140,17 @@ export async function sendMonthlyReportEmail({
     sizeBytes: pdf.sizeBytes,
   });
 
-  // 1) Primary: Cloudinary unsigned upload (raw/auto, folder sparetech-reports).
+  // 1) Primary: Cloudinary unsigned upload (raw/auto with .pdf extension / fl_attachment).
   if (isCloudinaryConfigured()) {
     onStatus?.('Uploading PDF to Cloudinary...');
     try {
       const uploaded = await uploadPdfToCloudinary(pdf.blob, pdf.filename);
-      uploadedUrl = uploaded.url;
+      uploadedUrl = uploaded.downloadUrl || uploaded.url;
       mode = 'cloudinary-link';
       devLog('Cloudinary PDF upload succeeded', {
         resourceType: uploaded.resourceType,
         publicId: uploaded.publicId,
+        hasPdfExt: /\.pdf(\?|$)/i.test(uploadedUrl),
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Cloudinary upload failed.';
@@ -178,12 +180,28 @@ export async function sendMonthlyReportEmail({
     }
   }
 
-  // 3) Build compact EmailJS summary with totals, 35/35/30 allocation, items, and download link if available.
+  // 3) Build clean formatted text + branded HTML (strictly under EmailJS 50 KB limit).
   const baseSummary = buildReportSummaryText(report, { includeItems: true, maxItems: 50 });
   const linkFooter = uploadedUrl
-    ? `\n\nDownload PDF report: ${uploadedUrl}`
+    ? [
+        '',
+        '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+        'DOWNLOAD PDF REPORT',
+        uploadedUrl,
+        '',
+        '(Tip: If the PDF opens blank inside Gmail on your phone, tap the 3-dot menu and choose "Open in browser".)',
+      ].join('\n')
     : '\n\nNote: PDF download link could not be generated automatically. Please download the PDF from the SpareTech Admin panel.';
-  const summary = clampSummaryText(`${baseSummary}${linkFooter}`, MAX_SUMMARY_BYTES);
+
+  const summary = clampTextBytes(
+    `${baseSummary}${linkFooter}`,
+    MAX_SUMMARY_BYTES,
+    '\n... (truncated; full report available in PDF)'
+  );
+
+  const rawHtml = buildReportEmailHtml(report, uploadedUrl || undefined);
+  const emailHtml =
+    new TextEncoder().encode(rawHtml).length <= MAX_HTML_BYTES ? rawHtml : '';
 
   const formattedTime = new Date().toLocaleString('en-IN');
 
@@ -197,6 +215,7 @@ export async function sendMonthlyReportEmail({
     time: formattedTime,
     summary,
     message: summary,
+    ...(emailHtml ? { email_html: emailHtml } : {}),
     filename: uploadedFilename,
     pdf_url: uploadedUrl,
   }));
@@ -225,7 +244,7 @@ export function buildMailtoUrl({
   const to = recipients.map((email) => encodeURIComponent(email)).join(',');
   const subject = encodeURIComponent(`SpareTech Sales Report - ${report.monthLabel}`);
   const footer = pdfUrl
-    ? `\n\nDownload PDF report: ${pdfUrl}`
+    ? `\n\nDownload PDF report:\n${pdfUrl}`
     : `\n\nPlease attach the downloaded PDF report: ${filename}`;
   const body = encodeURIComponent(
     `${buildReportSummaryText(report, { includeItems: true, maxItems: 50 })}${footer}`

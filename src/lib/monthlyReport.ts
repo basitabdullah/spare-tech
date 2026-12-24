@@ -147,60 +147,228 @@ export function buildMonthlyReport(
   };
 }
 
+const emailInrFormatter = new Intl.NumberFormat('en-IN', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+function formatEmailCurrency(amount: number): string {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const prefix = safe < 0 ? '-₹' : '₹';
+  return `${prefix}${emailInrFormatter.format(Math.abs(safe))}`;
+}
+
+function escapeEmailHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function buildReportSummaryText(
   report: MonthlyReportData,
   options?: { includeItems?: boolean; maxItems?: number }
 ): string {
-  const allocationLines = report.allocations
-    .map((item) => `- ${item.label} (${item.percentage}%): ${formatReportCurrency(item.amount)}`)
-    .join('\n');
+  const generatedLabel = report.generatedAt.toLocaleString('en-IN', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  const divider = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
+  const subDivider = '────────────────────────────────';
 
   const lines = [
-    `SpareTech Monthly Sales Report - ${report.monthLabel}`,
-    `Generated: ${report.generatedAt.toLocaleDateString('en-IN', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    })}`,
+    'SPARETECH — MONTHLY SALES REPORT',
+    `${report.monthLabel}`,
+    `Generated: ${generatedLabel}`,
+    divider,
     '',
-    `Transactions: ${report.saleCount}`,
-    `Total Items Sold: ${report.totalQuantity}`,
-    `Total Actual Amount: ${formatReportCurrency(report.totalActualAmount)}`,
-    `Total Sold Amount (Total Sale): ${formatReportCurrency(report.totalSoldAmount)}`,
-    `Total Profit: ${formatReportCurrency(report.totalProfit)}`,
+    'FINANCIAL SUMMARY',
+    subDivider,
+    `Transactions:        ${report.saleCount}`,
+    `Total Items Sold:    ${report.totalQuantity}`,
+    `Total Cost (Actual): ${formatEmailCurrency(report.totalActualAmount)}`,
+    `Total Sales (Sold):  ${formatEmailCurrency(report.totalSoldAmount)}`,
+    `Net Profit:          ${formatEmailCurrency(report.totalProfit)}`,
     '',
-    'Profit Allocation:',
-    allocationLines,
+    'PROFIT ALLOCATION (35 / 35 / 30)',
+    subDivider,
+    ...report.allocations.map(
+      (item) => `• ${item.label} (${item.percentage}%): ${formatEmailCurrency(item.amount)}`
+    ),
   ];
 
-  if (options?.includeItems && report.rows.length > 0) {
-    const maxItems = options.maxItems ?? 40;
-    const shown = report.rows.slice(0, maxItems);
-    lines.push('', 'Items:');
-    for (const row of shown) {
-      const dateStr = row.date
-        ? row.date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
-        : '-';
-      const actualStr =
-        row.hasCostData && row.actualPrice !== null ? formatReportCurrency(row.actualPrice) : '-';
-      const profitStr = row.hasCostData ? formatReportCurrency(row.profit) : 'Rs. 0.00*';
-      lines.push(
-        `- ${dateStr} | ${row.productName} (${row.quantity}x) | Actual: ${actualStr} | Sold: ${formatReportCurrency(row.soldPrice)} | Profit: ${profitStr}`
-      );
-    }
-    if (report.rows.length > shown.length) {
-      lines.push(`... and ${report.rows.length - shown.length} more item(s) in the PDF.`);
+  if (options?.includeItems) {
+    lines.push('', 'ITEMIZED SALES', subDivider);
+    if (report.rows.length === 0) {
+      lines.push(`No sales recorded for ${report.monthLabel}.`);
+    } else {
+      const maxItems = options.maxItems ?? 40;
+      const shown = report.rows.slice(0, maxItems);
+      shown.forEach((row, index) => {
+        const dateStr = row.date
+          ? row.date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+          : '-';
+        const actualStr =
+          row.hasCostData && row.actualPrice !== null
+            ? formatEmailCurrency(row.actualPrice)
+            : '—';
+        const profitStr = row.hasCostData ? formatEmailCurrency(row.profit) : '₹0.00*';
+        lines.push(
+          `${index + 1}. ${row.productName} ×${row.quantity} [${row.sourceLabel}]`,
+          `   ${dateStr} · Cost: ${actualStr} · Sold: ${formatEmailCurrency(row.soldPrice)} · Profit: ${profitStr}`
+        );
+      });
+      if (report.rows.length > shown.length) {
+        lines.push(`...and ${report.rows.length - shown.length} more item(s) in the PDF report.`);
+      }
     }
   }
 
   if (report.missingCostRows > 0) {
     lines.push(
       '',
-      `Note: ${report.missingCostRows} item(s) lacked actual/cost price and count as Rs. 0.00 profit.`
+      `* ${report.missingCostRows} item(s) lacked a recorded cost price and count as ₹0.00 profit.`
     );
   }
 
   return lines.join('\n');
+}
+
+export function buildReportEmailHtml(
+  report: MonthlyReportData,
+  pdfUrl?: string
+): string {
+  const generatedLabel = escapeEmailHtml(
+    report.generatedAt.toLocaleString('en-IN', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  );
+
+  const profitColor = report.totalProfit < 0 ? '#dc2626' : '#059669';
+  const maxRows = 35;
+  const shownRows = report.rows.slice(0, maxRows);
+
+  const itemRowsHtml =
+    shownRows.length === 0
+      ? `<tr><td colspan="5" style="padding:14px;text-align:center;color:#6b7280;font-size:13px;">No sales recorded for ${escapeEmailHtml(report.monthLabel)}.</td></tr>`
+      : shownRows
+          .map((row, index) => {
+            const bg = index % 2 === 0 ? '#ffffff' : '#f9fafb';
+            const dateStr = row.date
+              ? row.date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+              : '—';
+            const actualStr =
+              row.hasCostData && row.actualPrice !== null
+                ? formatEmailCurrency(row.actualPrice)
+                : '—';
+            const profitStr = row.hasCostData ? formatEmailCurrency(row.profit) : '₹0.00*';
+            const rowProfitColor = row.profit < 0 ? '#dc2626' : '#047857';
+            return `<tr style="background:${bg};">
+              <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#4b5563;white-space:nowrap;">${escapeEmailHtml(dateStr)}</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#111827;font-weight:600;">${escapeEmailHtml(row.productName)}</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#374151;text-align:right;">${row.quantity}</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#374151;text-align:right;white-space:nowrap;">${escapeEmailHtml(actualStr)} / ${escapeEmailHtml(formatEmailCurrency(row.soldPrice))}</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;font-size:12px;color:${rowProfitColor};font-weight:600;text-align:right;white-space:nowrap;">${escapeEmailHtml(profitStr)}</td>
+            </tr>`;
+          })
+          .join('');
+
+  const extraNote =
+    report.rows.length > shownRows.length
+      ? `<p style="margin:8px 0 0;font-size:11px;color:#6b7280;">+${report.rows.length - shownRows.length} more item(s) included in the PDF report.</p>`
+      : '';
+
+  const allocationRowsHtml = report.allocations
+    .map(
+      (a) => `<tr>
+        <td style="padding:9px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#111827;">${escapeEmailHtml(a.label)}</td>
+        <td style="padding:9px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#4b5563;text-align:right;">${a.percentage}%</td>
+        <td style="padding:9px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#111827;font-weight:700;text-align:right;white-space:nowrap;">${escapeEmailHtml(formatEmailCurrency(a.amount))}</td>
+      </tr>`
+    )
+    .join('');
+
+  const pdfCtaHtml = pdfUrl
+    ? `<div style="margin:20px 0 8px;text-align:center;">
+        <a href="${escapeEmailHtml(pdfUrl)}" target="_blank" rel="noreferrer" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:12px 24px;border-radius:10px;">Download PDF Report</a>
+        <p style="margin:8px 0 0;font-size:11px;color:#6b7280;">If the PDF opens blank inside Gmail on your phone, tap the 3-dot menu and choose <strong>Open in browser</strong>.</p>
+      </div>`
+    : `<p style="margin:16px 0 0;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:12px;color:#92400e;">PDF link could not be generated automatically. Download the full PDF anytime from the SpareTech Admin panel.</p>`;
+
+  return `<div style="margin:0;padding:16px;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;">
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;">
+      <tr>
+        <td style="background:#111827;padding:22px 24px;color:#ffffff;">
+          <p style="margin:0;font-size:20px;font-weight:700;letter-spacing:-0.01em;">SpareTech</p>
+          <p style="margin:4px 0 0;font-size:13px;color:#d1d5db;">Monthly Sales &amp; Profit Report · ${escapeEmailHtml(report.monthLabel)}</p>
+          <p style="margin:6px 0 0;font-size:11px;color:#9ca3af;">Generated: ${generatedLabel}</p>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:20px 24px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:separate;border-spacing:8px 0;margin:0 -8px 18px;">
+            <tr>
+              <td width="33%" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:12px;">
+                <p style="margin:0;font-size:11px;color:#6b7280;">Actual Cost</p>
+                <p style="margin:4px 0 0;font-size:16px;font-weight:700;color:#111827;">${escapeEmailHtml(formatEmailCurrency(report.totalActualAmount))}</p>
+              </td>
+              <td width="33%" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px;">
+                <p style="margin:0;font-size:11px;color:#1d4ed8;">Total Sale</p>
+                <p style="margin:4px 0 0;font-size:16px;font-weight:700;color:#1e3a8a;">${escapeEmailHtml(formatEmailCurrency(report.totalSoldAmount))}</p>
+              </td>
+              <td width="33%" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:12px;">
+                <p style="margin:0;font-size:11px;color:#047857;">Net Profit</p>
+                <p style="margin:4px 0 0;font-size:16px;font-weight:700;color:${profitColor};">${escapeEmailHtml(formatEmailCurrency(report.totalProfit))}</p>
+              </td>
+            </tr>
+          </table>
+
+          <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#111827;">Profit Allocation (35 / 35 / 30)</p>
+          <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;border-collapse:collapse;margin-bottom:20px;">
+            <thead>
+              <tr style="background:#111827;color:#ffffff;">
+                <th style="padding:8px 12px;font-size:11px;text-align:left;font-weight:600;">Recipient</th>
+                <th style="padding:8px 12px;font-size:11px;text-align:right;font-weight:600;">Share</th>
+                <th style="padding:8px 12px;font-size:11px;text-align:right;font-weight:600;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${allocationRowsHtml}</tbody>
+          </table>
+
+          <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#111827;">Itemized Sales (${report.saleCount} sale${report.saleCount === 1 ? '' : 's'}, ${report.totalQuantity} item${report.totalQuantity === 1 ? '' : 's'})</p>
+          <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;border-collapse:collapse;">
+            <thead>
+              <tr style="background:#2563eb;color:#ffffff;">
+                <th style="padding:8px 10px;font-size:11px;text-align:left;font-weight:600;">Date</th>
+                <th style="padding:8px 10px;font-size:11px;text-align:left;font-weight:600;">Product</th>
+                <th style="padding:8px 10px;font-size:11px;text-align:right;font-weight:600;">Qty</th>
+                <th style="padding:8px 10px;font-size:11px;text-align:right;font-weight:600;">Cost / Sold</th>
+                <th style="padding:8px 10px;font-size:11px;text-align:right;font-weight:600;">Profit</th>
+              </tr>
+            </thead>
+            <tbody>${itemRowsHtml}</tbody>
+          </table>
+          ${extraNote}
+          ${pdfCtaHtml}
+        </td>
+      </tr>
+      <tr>
+        <td style="background:#f9fafb;padding:12px 24px;border-top:1px solid #e5e7eb;text-align:center;">
+          <p style="margin:0;font-size:11px;color:#6b7280;">Sent automatically by SpareTech Admin · ${escapeEmailHtml(report.filename)}</p>
+        </td>
+      </tr>
+    </table>
+  </div>`;
 }
 
 export interface GeneratedPdfResult {

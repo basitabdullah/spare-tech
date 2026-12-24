@@ -57,8 +57,32 @@ export function isCloudinaryConfigured(): boolean {
 
 export interface CloudinaryPdfUploadResult {
   url: string;
+  downloadUrl: string;
   publicId: string;
   resourceType: 'raw' | 'auto';
+}
+
+function buildMobileFriendlyPdfUrl(secureUrl: string, filename: string): {
+  url: string;
+  downloadUrl: string;
+} {
+  let cleanUrl = secureUrl;
+
+  // Ensure /image/upload/ PDFs include .pdf and use fl_attachment so mobile webviews download/open cleanly
+  // instead of rendering a blank screen. (Never add fl_attachment to /raw/upload/ URLs.)
+  if (cleanUrl.includes('/image/upload/')) {
+    if (!/\.pdf(\?|$)/i.test(cleanUrl)) {
+      cleanUrl = `${cleanUrl}.pdf`;
+    }
+    const safeName = filename.replace(/\.pdf$/i, '').replace(/[^A-Za-z0-9_-]/g, '-');
+    const attachmentUrl = cleanUrl.includes('/upload/fl_attachment')
+      ? cleanUrl
+      : cleanUrl.replace('/image/upload/', `/image/upload/fl_attachment:${safeName}/`);
+    return { url: cleanUrl, downloadUrl: attachmentUrl };
+  }
+
+  // Raw uploads keep their literal public_id; return as-is (with .pdf extension set during upload).
+  return { url: cleanUrl, downloadUrl: cleanUrl };
 }
 
 export async function uploadPdfToCloudinary(
@@ -75,19 +99,26 @@ export async function uploadPdfToCloudinary(
 
   const baseName = filename.replace(/\.pdf$/i, '').replace(/[^A-Za-z0-9_-]/g, '-');
   const timestamp = Date.now();
-  const publicId = `${baseName}-${timestamp}`;
+  const basePublicId = `${baseName}-${timestamp}`;
+  const pdfFilename = `${basePublicId}.pdf`;
   const folder = 'sparetech-reports';
+  const pdfBlob =
+    blob.type === 'application/pdf'
+      ? blob
+      : new Blob([blob], { type: 'application/pdf' });
 
   const attemptUpload = async (
     resourceType: 'raw' | 'auto',
     includeFolderAndPublicId: boolean
   ): Promise<CloudinaryPdfUploadResult> => {
     const formData = new FormData();
-    formData.append('file', blob, `${publicId}.pdf`);
+    formData.append('file', pdfBlob, pdfFilename);
     formData.append('upload_preset', uploadPreset);
     if (includeFolderAndPublicId) {
       formData.append('folder', folder);
-      formData.append('public_id', publicId);
+      // Cloudinary raw/upload preserves public_id verbatim — MUST include .pdf extension
+      // so mobile browsers recognize the file type instead of showing a blank screen.
+      formData.append('public_id', resourceType === 'raw' ? pdfFilename : basePublicId);
     }
 
     const response = await fetch(
@@ -115,20 +146,25 @@ export async function uploadPdfToCloudinary(
     const payload = (await response.json()) as {
       public_id?: string;
       secure_url?: string;
+      resource_type?: string;
     };
 
     if (!payload.secure_url || !payload.public_id) {
       throw new Error('Cloudinary upload response was missing secure_url.');
     }
 
+    const { url, downloadUrl } = buildMobileFriendlyPdfUrl(payload.secure_url, pdfFilename);
+
     return {
-      url: payload.secure_url,
+      url,
+      downloadUrl,
       publicId: payload.public_id,
       resourceType,
     };
   };
 
-  // Try raw upload first (best for PDF download links), then auto, then preset-default folder/id if preset forbids overrides.
+  // Try raw upload first (explicit .pdf extension, direct PDF MIME), then auto (which gets fl_attachment),
+  // then preset-default folder/id if the unsigned preset forbids folder/public_id overrides.
   const errors: string[] = [];
   const attempts: Array<['raw' | 'auto', boolean]> = [
     ['raw', true],
@@ -144,7 +180,6 @@ export async function uploadPdfToCloudinary(
       const message = err instanceof Error ? err.message : String(err);
       errors.push(message);
 
-      // If the preset explicitly rejects PDF/file format, no point retrying redundant overrides.
       const lower = message.toLowerCase();
       if (
         !withOverrides &&

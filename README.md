@@ -28,10 +28,12 @@ EmailJS Free plan ignores attachment parameters, so **Send Report** always uploa
 
 1. Create a free EmailJS account at https://www.emailjs.com/.
 2. Under **Email Services**, connect your **Gmail** account and copy the **Service ID**.
-3. Under **Email Templates**, create a new template:
+3. Under **Email Templates**, configure your template:
    - **To Email:** `{{to_email}}`
    - **Subject:** `{{subject}}`
-   - **Body:** `{{summary}}` *(includes totals, 35/35/30 profit allocation, item list, and `Download PDF report: {{pdf_url}}`)*
+   - **From Name:** `SpareTech`
+   - **Body (recommended — branded HTML):** paste `{{{email_html}}}` (see [docs/emailjs-template.html](docs/emailjs-template.html)) for the styled KPI cards, allocation table, itemized sales table, and Download PDF button.
+   - **Body (plain-text fallback):** `{{message}}` or `{{summary}}` also work out of the box with clean formatted sections and the download link.
    - **No attachment variable needed.**
    - Save and copy the **Template ID**.
 4. Under **Account → General**, copy your **Public Key**.
@@ -43,5 +45,5 @@ EmailJS Free plan ignores attachment parameters, so **Send Report** always uploa
    VITE_EMAILJS_PUBLIC_KEY=your-emailjs-public-key
    ```
 
-6. Ensure your Cloudinary unsigned upload preset allows PDF/raw uploads (otherwise reports fall back to Firebase Storage or summary-only email).
+6. In **Cloudinary → Settings → Security**, ensure **"Allow delivery of PDF and ZIP files"** is enabled and your unsigned upload preset allows PDF/raw uploads. *(If a PDF still opens blank inside Gmail's mobile webview, tap the 3-dot menu → "Open in browser".)*
 7. Restart the dev server (`npm run dev`).
