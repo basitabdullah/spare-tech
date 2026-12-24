@@ -147,7 +147,10 @@ export function buildMonthlyReport(
   };
 }
 
-export function buildReportSummaryText(report: MonthlyReportData): string {
+export function buildReportSummaryText(
+  report: MonthlyReportData,
+  options?: { includeItems?: boolean; maxItems?: number }
+): string {
   const allocationLines = report.allocations
     .map((item) => `- ${item.label} (${item.percentage}%): ${formatReportCurrency(item.amount)}`)
     .join('\n');
@@ -170,21 +173,47 @@ export function buildReportSummaryText(report: MonthlyReportData): string {
     allocationLines,
   ];
 
+  if (options?.includeItems && report.rows.length > 0) {
+    const maxItems = options.maxItems ?? 40;
+    const shown = report.rows.slice(0, maxItems);
+    lines.push('', 'Items:');
+    for (const row of shown) {
+      const dateStr = row.date
+        ? row.date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+        : '-';
+      const actualStr =
+        row.hasCostData && row.actualPrice !== null ? formatReportCurrency(row.actualPrice) : '-';
+      const profitStr = row.hasCostData ? formatReportCurrency(row.profit) : 'Rs. 0.00*';
+      lines.push(
+        `- ${dateStr} | ${row.productName} (${row.quantity}x) | Actual: ${actualStr} | Sold: ${formatReportCurrency(row.soldPrice)} | Profit: ${profitStr}`
+      );
+    }
+    if (report.rows.length > shown.length) {
+      lines.push(`... and ${report.rows.length - shown.length} more item(s) in the PDF.`);
+    }
+  }
+
   if (report.missingCostRows > 0) {
     lines.push(
       '',
-      `Note: ${report.missingCostRows} item(s) did not have an actual/cost price recorded and are counted at Rs. 0.00 profit.`
+      `Note: ${report.missingCostRows} item(s) lacked actual/cost price and count as Rs. 0.00 profit.`
     );
   }
 
   return lines.join('\n');
 }
 
-export function generateMonthlyReportPdf(report: MonthlyReportData): {
+export interface GeneratedPdfResult {
   doc: jsPDF;
   filename: string;
   blob: Blob;
-} {
+  base64: string;
+  dataUri: string;
+  sizeBytes: number;
+  base64Length: number;
+}
+
+export function generateMonthlyReportPdf(report: MonthlyReportData): GeneratedPdfResult {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -373,11 +402,17 @@ export function generateMonthlyReportPdf(report: MonthlyReportData): {
   }
 
   const blob = doc.output('blob');
+  const dataUri = doc.output('datauristring');
+  const base64 = dataUri.includes(',') ? dataUri.split(',')[1] : '';
 
   return {
     doc,
     filename: report.filename,
     blob,
+    base64,
+    dataUri,
+    sizeBytes: blob.size,
+    base64Length: base64.length,
   };
 }
 
@@ -387,12 +422,15 @@ export function downloadMonthlyReportPdf(report: MonthlyReportData): string {
   return filename;
 }
 
-export async function uploadMonthlyReportPdf(report: MonthlyReportData): Promise<{
+export async function uploadMonthlyReportPdf(
+  report: MonthlyReportData,
+  prebuilt?: GeneratedPdfResult
+): Promise<{
   url: string;
   storagePath: string;
   filename: string;
 }> {
-  const { blob, filename } = generateMonthlyReportPdf(report);
+  const { blob, filename } = prebuilt ?? generateMonthlyReportPdf(report);
   const paddedMonth = String(report.monthIndex + 1).padStart(2, '0');
   const folder = `reports/${report.year}-${paddedMonth}`;
   const baseName = filename.replace(/\.pdf$/i, '');

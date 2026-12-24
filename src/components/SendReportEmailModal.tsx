@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Download, Mail, Plus, Send, X } from 'lucide-react';
 import {
   buildMailtoUrl,
   getMissingEmailConfigKeys,
   isEmailServiceConfigured,
+  MAX_INLINE_BASE64_CHARS,
+  ReportDeliveryMode,
   sendMonthlyReportEmail,
 } from '../lib/emailReport';
 import {
   downloadMonthlyReportPdf,
+  generateMonthlyReportPdf,
   MonthlyReportData,
-  uploadMonthlyReportPdf,
 } from '../lib/monthlyReport';
 import { isValidEmail } from '../lib/sales';
 
@@ -24,23 +26,17 @@ const DEFAULT_RECIPIENTS = [
   'ferozabdullah1122@gmail.com',
 ];
 
-function getStorageErrorMessage(err: unknown): string {
-  const code =
-    err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : '';
-
-  if (code === 'storage/unauthorized') {
-    return 'Permission denied while uploading the PDF to Firebase Storage. Publish storage.rules with write access for admins under /reports/{allPaths=**} in Firebase Console > Storage > Rules.';
+function getDeliveryModeLabel(mode: ReportDeliveryMode): string {
+  switch (mode) {
+    case 'inline-attachment':
+      return 'with PDF attachment';
+    case 'firebase-storage-link':
+      return 'with Firebase Storage PDF link';
+    case 'cloudinary-link':
+      return 'with Cloudinary PDF link';
+    case 'summary-only':
+      return 'as summary email (PDF could not be attached automatically)';
   }
-  if (code === 'storage/bucket-not-found' || code === 'storage/invalid-argument') {
-    return 'Firebase Storage bucket is not configured or not created yet. Check VITE_FIREBASE_STORAGE_BUCKET and enable Storage in Firebase Console.';
-  }
-  if (code === 'storage/retry-limit-exceeded') {
-    return 'Upload to Firebase Storage timed out. Check your connection or Storage setup and try again.';
-  }
-
-  return err instanceof Error
-    ? `Could not upload PDF to Firebase Storage: ${err.message}`
-    : 'Could not upload PDF to Firebase Storage.';
 }
 
 export default function SendReportEmailModal({
@@ -58,6 +54,11 @@ export default function SendReportEmailModal({
 
   const emailConfigured = isEmailServiceConfigured();
   const missingKeys = getMissingEmailConfigKeys();
+
+  const prebuiltPdf = useMemo(
+    () => (isOpen ? generateMonthlyReportPdf(report) : null),
+    [isOpen, report]
+  );
 
   useEffect(() => {
     if (!isOpen) {
@@ -91,6 +92,9 @@ export default function SendReportEmailModal({
     return null;
   }
 
+  const pdfKb = prebuiltPdf ? (prebuiltPdf.sizeBytes / 1024).toFixed(1) : '0';
+  const fitsInline = prebuiltPdf ? prebuiltPdf.base64Length < MAX_INLINE_BASE64_CHARS : false;
+
   const handleAddRecipient = () => {
     setError('');
     setSuccess('');
@@ -118,6 +122,10 @@ export default function SendReportEmailModal({
   };
 
   const handleDownloadPdf = () => {
+    if (prebuiltPdf) {
+      prebuiltPdf.doc.save(prebuiltPdf.filename);
+      return;
+    }
     downloadMonthlyReportPdf(report);
   };
 
@@ -138,44 +146,30 @@ export default function SendReportEmailModal({
     }
 
     setSending(true);
-    let pdfUrl = uploadedPdfUrl;
-    let uploadedFilename = report.filename;
-
     try {
-      // Step 1: Compress PDF and upload to Firebase Storage (keeps EmailJS payload well under 50 KB).
-      setStatusText('Uploading PDF...');
-      try {
-        const uploaded = await uploadMonthlyReportPdf(report);
-        pdfUrl = uploaded.url;
-        uploadedFilename = uploaded.filename;
-        setUploadedPdfUrl(uploaded.url);
-      } catch (storageErr) {
-        console.error('Error uploading report PDF to Firebase Storage:', storageErr);
-        setError(
-          `${getStorageErrorMessage(storageErr)} You can still use Download PDF and Open Mail Draft below.`
-        );
-        return;
-      }
-
-      // Step 2: Send compact summary + download link via EmailJS.
-      setStatusText('Sending emails...');
-      const { sentTo, failed } = await sendMonthlyReportEmail({
+      const result = await sendMonthlyReportEmail({
         recipients,
         report,
-        pdfUrl,
-        filename: uploadedFilename,
+        prebuiltPdf: prebuiltPdf ?? undefined,
+        onStatus: setStatusText,
       });
 
-      if (sentTo.length > 0 && failed.length === 0) {
-        setSuccess(`Report link sent via EmailJS to ${sentTo.join(', ')}.`);
-      } else if (sentTo.length > 0 && failed.length > 0) {
-        setSuccess(`Sent to: ${sentTo.join(', ')}.`);
+      if (result.pdfUrl) {
+        setUploadedPdfUrl(result.pdfUrl);
+      }
+
+      const modeLabel = getDeliveryModeLabel(result.mode);
+
+      if (result.sentTo.length > 0 && result.failed.length === 0) {
+        setSuccess(`Report sent ${modeLabel} to ${result.sentTo.join(', ')}.`);
+      } else if (result.sentTo.length > 0 && result.failed.length > 0) {
+        setSuccess(`Sent ${modeLabel} to: ${result.sentTo.join(', ')}.`);
         setError(
-          `Failed for: ${failed.map((item) => `${item.email} (${item.error})`).join('; ')}`
+          `Failed for: ${result.failed.map((item) => `${item.email} (${item.error})`).join('; ')}`
         );
       } else {
         setError(
-          `Could not send report: ${failed
+          `Could not send report: ${result.failed
             .map((item) => `${item.email} (${item.error})`)
             .join('; ')}`
         );
@@ -223,7 +217,10 @@ export default function SendReportEmailModal({
 
         <div className="space-y-4 p-4 sm:p-6">
           <p className="rounded-xl border border-blue-100 bg-blue-50 px-3.5 py-2.5 text-xs leading-5 text-blue-800 sm:text-sm">
-            The compressed PDF is uploaded to Firebase Storage and emailed with a secure download link (no large base64 attachment).
+            Compressed PDF size: <strong>{pdfKb} KB</strong>.{' '}
+            {fitsInline
+              ? 'Fits directly within EmailJS limits (sent as a single compressed PDF attachment with automatic fallback to cloud link or summary).'
+              : 'Exceeds inline EmailJS limit — will try Firebase Storage / Cloudinary link, or send a concise summary email automatically.'}
           </p>
 
           {!emailConfigured && (
