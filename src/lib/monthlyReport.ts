@@ -320,8 +320,8 @@ export function buildReportEmailHtml(
   const safePdfUrl = pdfUrl ? escapeEmailHtml(pdfUrl) : '';
   const pdfCtaHtml = pdfUrl
     ? `<div style="margin:22px 0 8px;text-align:center;">
-        <a href="${safePdfUrl}" target="_blank" rel="noreferrer" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:13px 26px;border-radius:10px;">Download PDF Report</a>
-        <p style="margin:10px 0 0;font-size:11px;color:#4b5563;word-break:break-all;">Direct link: <a href="${safePdfUrl}" target="_blank" rel="noreferrer" style="color:#2563eb;text-decoration:underline;">${safePdfUrl}</a></p>
+        <a href="${safePdfUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:13px 26px;border-radius:10px;">Download PDF Report</a>
+        <p style="margin:10px 0 0;font-size:11px;color:#4b5563;word-break:break-all;">Direct link: <a href="${safePdfUrl}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;">${safePdfUrl}</a></p>
         <p style="margin:6px 0 0;font-size:11px;color:#6b7280;">If the PDF opens blank inside Gmail on your phone, tap the 3-dot menu and choose <strong>Open in browser</strong>.</p>
       </div>`
     : `<p style="margin:16px 0 0;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:12px;color:#92400e;">PDF link could not be generated automatically. Download the full PDF anytime from the SpareTech Admin panel.</p>`;

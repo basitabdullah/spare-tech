@@ -145,11 +145,13 @@ export async function sendMonthlyReportEmail({
     onStatus?.('Uploading PDF to Cloudinary...');
     try {
       const uploaded = await uploadPdfToCloudinary(pdf.blob, pdf.filename);
-      uploadedUrl = uploaded.downloadUrl || uploaded.url;
+      uploadedUrl = uploaded.url;
       mode = 'cloudinary-link';
       devLog('Cloudinary PDF upload succeeded', {
         resourceType: uploaded.resourceType,
         publicId: uploaded.publicId,
+        deliveryMode: uploaded.deliveryMode,
+        contentType: uploaded.contentType,
         hasPdfExt: /\.pdf(\?|$)/i.test(uploadedUrl),
       });
     } catch (err) {

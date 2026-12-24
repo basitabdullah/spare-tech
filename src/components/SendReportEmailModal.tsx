@@ -260,7 +260,7 @@ export default function SendReportEmailModal({
                   <a
                     href={uploadedPdfUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="inline-block text-xs font-medium text-green-800 underline hover:text-green-900"
                   >
                     Open uploaded PDF link
