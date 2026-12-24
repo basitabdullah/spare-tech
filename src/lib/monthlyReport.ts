@@ -415,73 +415,135 @@ export function generateMonthlyReportPdf(report: MonthlyReportData): GeneratedPd
     compress: true,
   });
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const marginX = 14;
+  const contentWidth = pageWidth - marginX * 2;
 
-  // Header band
-  doc.setFillColor(17, 24, 39);
-  doc.rect(0, 0, pageWidth, 32, 'F');
+  // Header band + blue accent rule
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, pageWidth, 33, 'F');
+  doc.setFillColor(37, 99, 235);
+  doc.rect(0, 33, pageWidth, 1.6, 'F');
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
-  doc.text('SpareTech', 14, 14);
+  doc.setFontSize(21);
+  doc.text('SpareTech', marginX, 15);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(11);
-  doc.setTextColor(209, 213, 219);
-  doc.text('Monthly Sales & Profit Report', 14, 21);
+  doc.setFontSize(10.5);
+  doc.setTextColor(203, 213, 225);
+  doc.text('Monthly Sales & Profit Report', marginX, 22.5);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
+  doc.setFontSize(13);
   doc.setTextColor(255, 255, 255);
-  doc.text(report.monthLabel, pageWidth - 14, 14, { align: 'right' });
+  doc.text(report.monthLabel, pageWidth - marginX, 14.5, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(209, 213, 219);
+  doc.setFontSize(8.5);
+  doc.setTextColor(203, 213, 225);
   doc.text(
     `Generated: ${report.generatedAt.toLocaleDateString('en-IN', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
-    })}`,
-    pageWidth - 14,
-    21,
+    })} · ${report.saleCount} sale${report.saleCount === 1 ? '' : 's'}`,
+    pageWidth - marginX,
+    22,
     { align: 'right' }
   );
 
-  // Summary KPIs
-  const summaryTop = 40;
+  // Summary KPI cards
+  const summaryTop = 42;
   const cardGap = 4;
-  const cardWidth = (pageWidth - 28 - cardGap * 2) / 3;
-  const summaryCards = [
-    { label: 'Total Actual Amount', value: formatReportCurrency(report.totalActualAmount) },
-    { label: 'Total Sold Amount', value: formatReportCurrency(report.totalSoldAmount) },
-    { label: 'Total Profit', value: formatReportCurrency(report.totalProfit) },
+  const cardWidth = (contentWidth - cardGap * 2) / 3;
+  const isLoss = report.totalProfit < 0;
+  const marginPct =
+    report.totalSoldAmount > 0
+      ? ((report.totalProfit / report.totalSoldAmount) * 100).toFixed(1)
+      : '0.0';
+
+  const summaryCards: Array<{
+    label: string;
+    value: string;
+    sub: string;
+    fill: [number, number, number];
+    border: [number, number, number];
+    labelColor: [number, number, number];
+    valueColor: [number, number, number];
+  }> = [
+    {
+      label: 'TOTAL ACTUAL COST',
+      value: formatReportCurrency(report.totalActualAmount),
+      sub: `${report.totalQuantity} item${report.totalQuantity === 1 ? '' : 's'} sold`,
+      fill: [248, 250, 252],
+      border: [226, 232, 240],
+      labelColor: [100, 116, 139],
+      valueColor: [15, 23, 42],
+    },
+    {
+      label: 'TOTAL SOLD AMOUNT',
+      value: formatReportCurrency(report.totalSoldAmount),
+      sub: `${report.saleCount} transaction${report.saleCount === 1 ? '' : 's'}`,
+      fill: [239, 246, 255],
+      border: [191, 219, 254],
+      labelColor: [29, 78, 216],
+      valueColor: [30, 58, 138],
+    },
+    {
+      label: 'TOTAL PROFIT',
+      value: formatReportCurrency(report.totalProfit),
+      sub: `Margin: ${marginPct}%`,
+      fill: isLoss ? [254, 242, 242] : [236, 253, 245],
+      border: isLoss ? [254, 202, 202] : [167, 243, 208],
+      labelColor: isLoss ? [185, 28, 28] : [4, 120, 87],
+      valueColor: isLoss ? [153, 27, 27] : [6, 95, 70],
+    },
   ];
 
   summaryCards.forEach((card, index) => {
-    const x = 14 + index * (cardWidth + cardGap);
-    doc.setFillColor(243, 244, 246);
-    doc.roundedRect(x, summaryTop, cardWidth, 18, 2, 2, 'F');
-    doc.setTextColor(107, 114, 128);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.text(card.label, x + 4, summaryTop + 6.5);
-    doc.setTextColor(17, 24, 39);
+    const x = marginX + index * (cardWidth + cardGap);
+    doc.setFillColor(...card.fill);
+    doc.setDrawColor(...card.border);
+    doc.setLineWidth(0.35);
+    doc.roundedRect(x, summaryTop, cardWidth, 21, 2.2, 2.2, 'FD');
+
+    doc.setTextColor(...card.labelColor);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.text(card.value, x + 4, summaryTop + 13.5);
+    doc.setFontSize(7.2);
+    doc.text(card.label, x + 4, summaryTop + 6);
+
+    doc.setTextColor(...card.valueColor);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text(card.value, x + 4, summaryTop + 13);
+
+    doc.setTextColor(100, 116, 139);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.text(card.sub, x + 4, summaryTop + 18);
   });
 
-  // Items table
-  const tableStartY = summaryTop + 26;
+  // Items section heading
+  const itemsHeadingY = summaryTop + 30;
+  doc.setFillColor(37, 99, 235);
+  doc.rect(marginX, itemsHeadingY - 3.6, 1.4, 4.4, 'F');
+  doc.setTextColor(15, 23, 42);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('Sale Items', marginX + 3.4, itemsHeadingY);
+
+  const tableStartY = itemsHeadingY + 3.5;
 
   if (report.rows.length === 0) {
-    doc.setDrawColor(209, 213, 219);
-    doc.roundedRect(14, tableStartY, pageWidth - 28, 22, 2, 2, 'S');
-    doc.setTextColor(75, 85, 99);
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(marginX, tableStartY, contentWidth, 22, 2, 2, 'FD');
+    doc.setTextColor(71, 85, 105);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
+    doc.setFontSize(9.5);
     doc.text(
       `No sales were recorded for ${report.monthLabel}. All totals are Rs. 0.00.`,
       pageWidth / 2,
@@ -491,7 +553,7 @@ export function generateMonthlyReportPdf(report: MonthlyReportData): GeneratedPd
   } else {
     autoTable(doc, {
       startY: tableStartY,
-      head: [['Date', 'Product', 'Type', 'Qty', 'Actual (Unit)', 'Sold (Unit)', 'Profit']],
+      head: [['Date', 'Product', 'Type', 'Qty', 'Actual', 'Sold', 'Profit']],
       body: report.rows.map((row) => [
         row.date
           ? row.date.toLocaleDateString('en-IN', {
@@ -518,81 +580,158 @@ export function generateMonthlyReportPdf(report: MonthlyReportData): GeneratedPd
           formatReportCurrency(report.totalProfit),
         ],
       ],
+      theme: 'grid',
       styles: {
-        fontSize: 8.5,
-        cellPadding: 3,
-        textColor: [31, 41, 55],
+        fontSize: 8.2,
+        cellPadding: { top: 2.8, right: 2.6, bottom: 2.8, left: 2.6 },
+        textColor: [30, 41, 59],
+        lineColor: [226, 232, 240],
+        lineWidth: 0.2,
       },
       headStyles: {
         fillColor: [37, 99, 235],
         textColor: [255, 255, 255],
         fontStyle: 'bold',
+        fontSize: 8,
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252],
       },
       footStyles: {
-        fillColor: [243, 244, 246],
-        textColor: [17, 24, 39],
+        fillColor: [241, 245, 249],
+        textColor: [15, 23, 42],
         fontStyle: 'bold',
+        fontSize: 8.2,
       },
       columnStyles: {
-        3: { halign: 'right' },
-        4: { halign: 'right' },
-        5: { halign: 'right' },
-        6: { halign: 'right' },
+        0: { cellWidth: 23 },
+        2: { cellWidth: 16 },
+        3: { halign: 'right', cellWidth: 12 },
+        4: { halign: 'right', cellWidth: 25 },
+        5: { halign: 'right', cellWidth: 25 },
+        6: { halign: 'right', cellWidth: 25 },
       },
-      margin: { left: 14, right: 14 },
+      didParseCell: (data) => {
+        if (data.section === 'head' || data.section === 'foot') {
+          if (data.column.index >= 3) {
+            data.cell.styles.halign = 'right';
+          }
+        }
+        if (data.section === 'body' && data.column.index === 6) {
+          const rowData = report.rows[data.row.index];
+          if (rowData && rowData.hasCostData) {
+            data.cell.styles.textColor = rowData.profit < 0 ? [185, 28, 28] : [4, 120, 87];
+            data.cell.styles.fontStyle = 'bold';
+          }
+        }
+        if (data.section === 'foot' && data.column.index === 6) {
+          data.cell.styles.textColor = isLoss ? [185, 28, 28] : [4, 120, 87];
+        }
+      },
+      margin: { left: marginX, right: marginX, bottom: 18 },
     });
   }
 
-  const afterTableY =
+  let afterTableY =
     report.rows.length === 0
-      ? tableStartY + 32
+      ? tableStartY + 31
       : ((doc as jsPDF & { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ??
-          tableStartY) + 12;
+          tableStartY) + 11;
+
+  // Keep Profit Allocation block together on a new page if remaining space is tight.
+  if (afterTableY + 46 > pageHeight - 16) {
+    doc.addPage();
+    afterTableY = 20;
+  }
 
   // Profit Allocation section
-  doc.setTextColor(17, 24, 39);
+  doc.setFillColor(15, 23, 42);
+  doc.rect(marginX, afterTableY - 3.6, 1.4, 4.4, 'F');
+  doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
-  doc.text('Profit Allocation', 14, afterTableY);
+  doc.setFontSize(11);
+  doc.text('Profit Allocation (35 / 35 / 30)', marginX + 3.4, afterTableY);
 
   autoTable(doc, {
-    startY: afterTableY + 4,
+    startY: afterTableY + 3.5,
     head: [['Recipient', 'Share', 'Amount']],
     body: report.allocations.map((allocation) => [
       allocation.label,
       `${allocation.percentage}%`,
       formatReportCurrency(allocation.amount),
     ]),
+    foot: [['Total Allocated', '100%', formatReportCurrency(report.totalProfit)]],
+    theme: 'grid',
     styles: {
-      fontSize: 9.5,
-      cellPadding: 3.5,
-      textColor: [31, 41, 55],
+      fontSize: 9.2,
+      cellPadding: 3.3,
+      textColor: [30, 41, 59],
+      lineColor: [226, 232, 240],
+      lineWidth: 0.2,
     },
     headStyles: {
-      fillColor: [17, 24, 39],
+      fillColor: [15, 23, 42],
       textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 8.6,
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 252],
+    },
+    footStyles: {
+      fillColor: [241, 245, 249],
+      textColor: [15, 23, 42],
       fontStyle: 'bold',
     },
     columnStyles: {
-      1: { halign: 'right' },
-      2: { halign: 'right' },
+      1: { halign: 'right', cellWidth: 26 },
+      2: { halign: 'right', cellWidth: 38 },
     },
-    margin: { left: 14, right: 14 },
+    didParseCell: (data) => {
+      if ((data.section === 'head' || data.section === 'foot') && data.column.index >= 1) {
+        data.cell.styles.halign = 'right';
+      }
+      if (data.section === 'body' && data.column.index === 2) {
+        data.cell.styles.fontStyle = 'bold';
+      }
+    },
+    margin: { left: marginX, right: marginX, bottom: 18 },
   });
 
   if (report.missingCostRows > 0) {
     const noteY =
       ((doc as jsPDF & { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ??
-        afterTableY + 25) + 8;
+        afterTableY + 28) + 7;
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(8);
-    doc.setTextColor(107, 114, 128);
+    doc.setTextColor(100, 116, 139);
     doc.text(
       `* ${report.missingCostRows} item(s) lacked a recorded actual/cost price and are counted at Rs. 0.00 profit (actual treated as sold).`,
-      14,
+      marginX,
       noteY,
-      { maxWidth: pageWidth - 28 }
+      { maxWidth: contentWidth }
     );
+  }
+
+  // Page footer on every page
+  const totalPages = doc.getNumberOfPages();
+  for (let page = 1; page <= totalPages; page += 1) {
+    doc.setPage(page);
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.25);
+    doc.line(marginX, pageHeight - 12, pageWidth - marginX, pageHeight - 12);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      `SpareTech · Monthly Sales & Profit Report (${report.monthLabel})`,
+      marginX,
+      pageHeight - 7.5
+    );
+    doc.text(`Page ${page} of ${totalPages}`, pageWidth - marginX, pageHeight - 7.5, {
+      align: 'right',
+    });
   }
 
   const blob = doc.output('blob');
