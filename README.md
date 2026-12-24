@@ -16,14 +16,13 @@ VITE_CLOUDINARY_UPLOAD_PRESET=your-unsigned-upload-preset
 The upload preset must be configured in Cloudinary as an unsigned preset that accepts image uploads.
 If you want uploads grouped into a folder, set that inside the preset itself.
 
-## Monthly sales report email (EmailJS + fallback chain)
+## Monthly sales report email (Cloudinary PDF link + EmailJS)
 
-The **Send Report** modal uses [EmailJS](https://www.emailjs.com/) with an automatic 4-tier delivery chain so payloads always stay under EmailJS's 50 KB template variables limit:
+EmailJS Free plan ignores attachment parameters, so **Send Report** always uploads the compressed PDF to **Cloudinary** (unsigned upload under `sparetech-reports`) and sends only small text/link parameters via [EmailJS](https://www.emailjs.com/):
 
-1. **Inline compressed PDF attachment** (single `attachment` param) when base64 length `< 40,000` chars.
-2. **Firebase Storage upload** (`reports/YYYY-MM/`) with download URL inside `{{summary}}` and `{{pdf_url}}` (if Storage is enabled and rules published).
-3. **Cloudinary unsigned upload** (`auto/upload`) using `VITE_CLOUDINARY_CLOUD_NAME` and `VITE_CLOUDINARY_UPLOAD_PRESET` for a PDF link.
-4. **Summary-only email** with totals, profit allocations, and concise item list (plus **Download PDF** / **Open Mail Draft** fallbacks).
+1. **Cloudinary unsigned upload** (`raw/upload` → `auto/upload` fallback, folder `sparetech-reports`, timestamped `public_id`) using `VITE_CLOUDINARY_CLOUD_NAME` and `VITE_CLOUDINARY_UPLOAD_PRESET`.
+2. **Firebase Storage fallback** (`reports/YYYY-MM/`) if Cloudinary upload fails.
+3. **Summary-only EmailJS email** (totals, 35/35/30 allocation, items list + clear warning) if neither upload succeeds.
 
 ### Setup steps
 
@@ -32,11 +31,11 @@ The **Send Report** modal uses [EmailJS](https://www.emailjs.com/) with an autom
 3. Under **Email Templates**, create a new template:
    - **To Email:** `{{to_email}}`
    - **Subject:** `{{subject}}`
-   - **Body:** `{{summary}}`
-   - **Optional Attachment:** variable parameter `attachment` with filename `{{filename}}` (if your plan supports attachments).
+   - **Body:** `{{summary}}` *(includes totals, 35/35/30 profit allocation, item list, and `Download PDF report: {{pdf_url}}`)*
+   - **No attachment variable needed.**
    - Save and copy the **Template ID**.
 4. Under **Account → General**, copy your **Public Key**.
-5. Add these three variables to your local `.env` file (see `.env.example`) and to your hosting environment (e.g., Vercel Production):
+5. Add these three variables to your local `.env` file (see `.env.example`) and to Vercel Production:
 
    ```env
    VITE_EMAILJS_SERVICE_ID=your-emailjs-service-id
@@ -44,5 +43,5 @@ The **Send Report** modal uses [EmailJS](https://www.emailjs.com/) with an autom
    VITE_EMAILJS_PUBLIC_KEY=your-emailjs-public-key
    ```
 
-6. *(Optional, for large reports)* Enable **Firebase Storage** in Firebase Console and publish `storage.rules` allowing admin writes under `/reports/{allPaths=**}`.
+6. Ensure your Cloudinary unsigned upload preset allows PDF/raw uploads (otherwise reports fall back to Firebase Storage or summary-only email).
 7. Restart the dev server (`npm run dev`).

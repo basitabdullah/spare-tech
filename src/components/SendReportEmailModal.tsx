@@ -4,8 +4,6 @@ import {
   buildMailtoUrl,
   getMissingEmailConfigKeys,
   isEmailServiceConfigured,
-  MAX_INLINE_BASE64_CHARS,
-  ReportDeliveryMode,
   sendMonthlyReportEmail,
 } from '../lib/emailReport';
 import {
@@ -26,19 +24,6 @@ const DEFAULT_RECIPIENTS = [
   'ferozabdullah1122@gmail.com',
 ];
 
-function getDeliveryModeLabel(mode: ReportDeliveryMode): string {
-  switch (mode) {
-    case 'inline-attachment':
-      return 'with PDF attachment';
-    case 'firebase-storage-link':
-      return 'with Firebase Storage PDF link';
-    case 'cloudinary-link':
-      return 'with Cloudinary PDF link';
-    case 'summary-only':
-      return 'as summary email (PDF could not be attached automatically)';
-  }
-}
-
 export default function SendReportEmailModal({
   isOpen,
   report,
@@ -47,6 +32,7 @@ export default function SendReportEmailModal({
   const [recipients, setRecipients] = useState<string[]>(DEFAULT_RECIPIENTS);
   const [emailInput, setEmailInput] = useState('');
   const [error, setError] = useState('');
+  const [warning, setWarning] = useState('');
   const [success, setSuccess] = useState('');
   const [sending, setSending] = useState(false);
   const [statusText, setStatusText] = useState('');
@@ -68,6 +54,7 @@ export default function SendReportEmailModal({
     setRecipients(DEFAULT_RECIPIENTS);
     setEmailInput('');
     setError('');
+    setWarning('');
     setSuccess('');
     setStatusText('');
     setUploadedPdfUrl('');
@@ -93,10 +80,10 @@ export default function SendReportEmailModal({
   }
 
   const pdfKb = prebuiltPdf ? (prebuiltPdf.sizeBytes / 1024).toFixed(1) : '0';
-  const fitsInline = prebuiltPdf ? prebuiltPdf.base64Length < MAX_INLINE_BASE64_CHARS : false;
 
   const handleAddRecipient = () => {
     setError('');
+    setWarning('');
     setSuccess('');
     const candidate = emailInput.trim().toLowerCase();
 
@@ -131,6 +118,7 @@ export default function SendReportEmailModal({
 
   const handleSend = async () => {
     setError('');
+    setWarning('');
     setSuccess('');
 
     if (recipients.length === 0) {
@@ -158,12 +146,23 @@ export default function SendReportEmailModal({
         setUploadedPdfUrl(result.pdfUrl);
       }
 
-      const modeLabel = getDeliveryModeLabel(result.mode);
+      if (result.mode === 'summary-only') {
+        setWarning(
+          `PDF link upload failed — sent summary-only email without PDF link. ${
+            result.uploadError ? `Exact error: ${result.uploadError}` : ''
+          }`
+        );
+      }
+
+      const modeText =
+        result.mode === 'summary-only'
+          ? 'Summary email sent (no PDF link)'
+          : 'Report sent with PDF download link';
 
       if (result.sentTo.length > 0 && result.failed.length === 0) {
-        setSuccess(`Report sent ${modeLabel} to ${result.sentTo.join(', ')}.`);
+        setSuccess(`${modeText} to ${result.sentTo.join(', ')}.`);
       } else if (result.sentTo.length > 0 && result.failed.length > 0) {
-        setSuccess(`Sent ${modeLabel} to: ${result.sentTo.join(', ')}.`);
+        setSuccess(`${modeText} to: ${result.sentTo.join(', ')}.`);
         setError(
           `Failed for: ${result.failed.map((item) => `${item.email} (${item.error})`).join('; ')}`
         );
@@ -217,10 +216,9 @@ export default function SendReportEmailModal({
 
         <div className="space-y-4 p-4 sm:p-6">
           <p className="rounded-xl border border-blue-100 bg-blue-50 px-3.5 py-2.5 text-xs leading-5 text-blue-800 sm:text-sm">
-            Compressed PDF size: <strong>{pdfKb} KB</strong>.{' '}
-            {fitsInline
-              ? 'Fits directly within EmailJS limits (sent as a single compressed PDF attachment with automatic fallback to cloud link or summary).'
-              : 'Exceeds inline EmailJS limit — will try Firebase Storage / Cloudinary link, or send a concise summary email automatically.'}
+            Compressed PDF (<strong>{pdfKb} KB</strong>) is uploaded to Cloudinary (with Firebase
+            Storage fallback) and emailed with a direct <strong>PDF download link</strong> + full
+            sales summary (no attachment param, compatible with EmailJS Free plan).
           </p>
 
           {!emailConfigured && (
@@ -239,6 +237,13 @@ export default function SendReportEmailModal({
             </div>
           )}
 
+          {warning && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900">
+              <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600" />
+              <span className="min-w-0 break-words">{warning}</span>
+            </div>
+          )}
+
           {error && (
             <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
               <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
@@ -249,7 +254,19 @@ export default function SendReportEmailModal({
           {success && (
             <div className="flex items-start gap-2.5 rounded-xl border border-green-200 bg-green-50 p-3.5 text-sm text-green-700">
               <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0" />
-              <span className="min-w-0 break-words">{success}</span>
+              <div className="min-w-0 space-y-1">
+                <p className="break-words">{success}</p>
+                {uploadedPdfUrl && (
+                  <a
+                    href={uploadedPdfUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-block text-xs font-medium text-green-800 underline hover:text-green-900"
+                  >
+                    Open uploaded PDF link
+                  </a>
+                )}
+              </div>
             </div>
           )}
 
