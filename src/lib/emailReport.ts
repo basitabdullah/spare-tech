@@ -200,8 +200,10 @@ export async function sendMonthlyReportEmail({
   );
 
   const rawHtml = buildReportEmailHtml(report, uploadedUrl || undefined);
-  const emailHtml =
-    new TextEncoder().encode(rawHtml).length <= MAX_HTML_BYTES ? rawHtml : '';
+  const emailHtmlFits = new TextEncoder().encode(rawHtml).length <= MAX_HTML_BYTES;
+  // Send the styled HTML email in `message` (renders unescaped with {{{message}}} in EmailJS)
+  // while keeping plain-text `summary` as a fallback parameter (never duplicate the HTML twice).
+  const messageParam = emailHtmlFits ? rawHtml : summary;
 
   const formattedTime = new Date().toLocaleString('en-IN');
 
@@ -214,8 +216,7 @@ export async function sendMonthlyReportEmail({
     email: recipient,
     time: formattedTime,
     summary,
-    message: summary,
-    ...(emailHtml ? { email_html: emailHtml } : {}),
+    message: messageParam,
     filename: uploadedFilename,
     pdf_url: uploadedUrl,
   }));

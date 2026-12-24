@@ -260,7 +260,7 @@ export function buildReportEmailHtml(
 
   const itemRowsHtml =
     shownRows.length === 0
-      ? `<tr><td colspan="5" style="padding:14px;text-align:center;color:#6b7280;font-size:13px;">No sales recorded for ${escapeEmailHtml(report.monthLabel)}.</td></tr>`
+      ? `<tr><td colspan="6" style="padding:14px;text-align:center;color:#6b7280;font-size:13px;">No sales recorded for ${escapeEmailHtml(report.monthLabel)}.</td></tr>`
       : shownRows
           .map((row, index) => {
             const bg = index % 2 === 0 ? '#ffffff' : '#f9fafb';
@@ -274,66 +274,87 @@ export function buildReportEmailHtml(
             const profitStr = row.hasCostData ? formatEmailCurrency(row.profit) : '₹0.00*';
             const rowProfitColor = row.profit < 0 ? '#dc2626' : '#047857';
             return `<tr style="background:${bg};">
-              <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#4b5563;white-space:nowrap;">${escapeEmailHtml(dateStr)}</td>
-              <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#111827;font-weight:600;">${escapeEmailHtml(row.productName)}</td>
-              <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#374151;text-align:right;">${row.quantity}</td>
-              <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#374151;text-align:right;white-space:nowrap;">${escapeEmailHtml(actualStr)} / ${escapeEmailHtml(formatEmailCurrency(row.soldPrice))}</td>
-              <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;font-size:12px;color:${rowProfitColor};font-weight:600;text-align:right;white-space:nowrap;">${escapeEmailHtml(profitStr)}</td>
+              <td style="padding:8px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#4b5563;white-space:nowrap;">${escapeEmailHtml(dateStr)}</td>
+              <td style="padding:8px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#111827;font-weight:600;">${escapeEmailHtml(row.productName)}</td>
+              <td style="padding:8px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#374151;text-align:right;white-space:nowrap;">${row.quantity}</td>
+              <td style="padding:8px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#374151;text-align:right;white-space:nowrap;">${escapeEmailHtml(actualStr)}</td>
+              <td style="padding:8px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#111827;text-align:right;white-space:nowrap;">${escapeEmailHtml(formatEmailCurrency(row.soldPrice))}</td>
+              <td style="padding:8px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:${rowProfitColor};font-weight:600;text-align:right;white-space:nowrap;">${escapeEmailHtml(profitStr)}</td>
             </tr>`;
           })
           .join('');
+
+  const itemsTotalsRowHtml =
+    shownRows.length === 0
+      ? ''
+      : `<tfoot>
+          <tr style="background:#f3f4f6;font-weight:700;color:#111827;">
+            <td colspan="2" style="padding:9px 8px;border-top:2px solid #d1d5db;font-size:12px;">Totals (${report.saleCount} sale${report.saleCount === 1 ? '' : 's'})</td>
+            <td style="padding:9px 8px;border-top:2px solid #d1d5db;font-size:12px;text-align:right;white-space:nowrap;">${report.totalQuantity}</td>
+            <td style="padding:9px 8px;border-top:2px solid #d1d5db;font-size:12px;text-align:right;white-space:nowrap;">${escapeEmailHtml(formatEmailCurrency(report.totalActualAmount))}</td>
+            <td style="padding:9px 8px;border-top:2px solid #d1d5db;font-size:12px;text-align:right;white-space:nowrap;">${escapeEmailHtml(formatEmailCurrency(report.totalSoldAmount))}</td>
+            <td style="padding:9px 8px;border-top:2px solid #d1d5db;font-size:12px;color:${profitColor};text-align:right;white-space:nowrap;">${escapeEmailHtml(formatEmailCurrency(report.totalProfit))}</td>
+          </tr>
+        </tfoot>`;
 
   const extraNote =
     report.rows.length > shownRows.length
       ? `<p style="margin:8px 0 0;font-size:11px;color:#6b7280;">+${report.rows.length - shownRows.length} more item(s) included in the PDF report.</p>`
       : '';
 
+  const missingCostNote =
+    report.missingCostRows > 0
+      ? `<p style="margin:6px 0 0;font-size:11px;color:#6b7280;">* ${report.missingCostRows} item(s) lacked a recorded cost price and count as ₹0.00 profit.</p>`
+      : '';
+
   const allocationRowsHtml = report.allocations
     .map(
-      (a) => `<tr>
+      (a, idx) => `<tr style="background:${idx % 2 === 0 ? '#ffffff' : '#f9fafb'};">
         <td style="padding:9px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#111827;">${escapeEmailHtml(a.label)}</td>
-        <td style="padding:9px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#4b5563;text-align:right;">${a.percentage}%</td>
+        <td style="padding:9px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#4b5563;text-align:right;white-space:nowrap;">${a.percentage}%</td>
         <td style="padding:9px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#111827;font-weight:700;text-align:right;white-space:nowrap;">${escapeEmailHtml(formatEmailCurrency(a.amount))}</td>
       </tr>`
     )
     .join('');
 
+  const safePdfUrl = pdfUrl ? escapeEmailHtml(pdfUrl) : '';
   const pdfCtaHtml = pdfUrl
-    ? `<div style="margin:20px 0 8px;text-align:center;">
-        <a href="${escapeEmailHtml(pdfUrl)}" target="_blank" rel="noreferrer" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:12px 24px;border-radius:10px;">Download PDF Report</a>
-        <p style="margin:8px 0 0;font-size:11px;color:#6b7280;">If the PDF opens blank inside Gmail on your phone, tap the 3-dot menu and choose <strong>Open in browser</strong>.</p>
+    ? `<div style="margin:22px 0 8px;text-align:center;">
+        <a href="${safePdfUrl}" target="_blank" rel="noreferrer" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:13px 26px;border-radius:10px;">Download PDF Report</a>
+        <p style="margin:10px 0 0;font-size:11px;color:#4b5563;word-break:break-all;">Direct link: <a href="${safePdfUrl}" target="_blank" rel="noreferrer" style="color:#2563eb;text-decoration:underline;">${safePdfUrl}</a></p>
+        <p style="margin:6px 0 0;font-size:11px;color:#6b7280;">If the PDF opens blank inside Gmail on your phone, tap the 3-dot menu and choose <strong>Open in browser</strong>.</p>
       </div>`
     : `<p style="margin:16px 0 0;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:12px;color:#92400e;">PDF link could not be generated automatically. Download the full PDF anytime from the SpareTech Admin panel.</p>`;
 
-  return `<div style="margin:0;padding:16px;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;">
-    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;">
+  return `<div style="margin:0;padding:16px 10px;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;">
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;">
       <tr>
-        <td style="background:#111827;padding:22px 24px;color:#ffffff;">
-          <p style="margin:0;font-size:20px;font-weight:700;letter-spacing:-0.01em;">SpareTech</p>
-          <p style="margin:4px 0 0;font-size:13px;color:#d1d5db;">Monthly Sales &amp; Profit Report · ${escapeEmailHtml(report.monthLabel)}</p>
+        <td style="background:#111827;padding:22px 20px;color:#ffffff;">
+          <p style="margin:0;font-size:21px;font-weight:700;letter-spacing:-0.01em;">SpareTech</p>
+          <p style="margin:4px 0 0;font-size:14px;color:#e5e7eb;">${escapeEmailHtml(report.monthLabel)} · Monthly Sales Report</p>
           <p style="margin:6px 0 0;font-size:11px;color:#9ca3af;">Generated: ${generatedLabel}</p>
         </td>
       </tr>
       <tr>
-        <td style="padding:20px 24px;">
-          <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:separate;border-spacing:8px 0;margin:0 -8px 18px;">
+        <td style="padding:20px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:separate;border-spacing:6px 0;margin:0 -6px 18px;">
             <tr>
-              <td width="33%" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:12px;">
-                <p style="margin:0;font-size:11px;color:#6b7280;">Actual Cost</p>
-                <p style="margin:4px 0 0;font-size:16px;font-weight:700;color:#111827;">${escapeEmailHtml(formatEmailCurrency(report.totalActualAmount))}</p>
+              <td width="33%" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:11px;vertical-align:top;">
+                <p style="margin:0;font-size:11px;color:#6b7280;">Total Actual</p>
+                <p style="margin:4px 0 0;font-size:15px;font-weight:700;color:#111827;">${escapeEmailHtml(formatEmailCurrency(report.totalActualAmount))}</p>
               </td>
-              <td width="33%" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px;">
-                <p style="margin:0;font-size:11px;color:#1d4ed8;">Total Sale</p>
-                <p style="margin:4px 0 0;font-size:16px;font-weight:700;color:#1e3a8a;">${escapeEmailHtml(formatEmailCurrency(report.totalSoldAmount))}</p>
+              <td width="33%" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:11px;vertical-align:top;">
+                <p style="margin:0;font-size:11px;color:#1d4ed8;">Total Sold</p>
+                <p style="margin:4px 0 0;font-size:15px;font-weight:700;color:#1e3a8a;">${escapeEmailHtml(formatEmailCurrency(report.totalSoldAmount))}</p>
               </td>
-              <td width="33%" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:12px;">
-                <p style="margin:0;font-size:11px;color:#047857;">Net Profit</p>
-                <p style="margin:4px 0 0;font-size:16px;font-weight:700;color:${profitColor};">${escapeEmailHtml(formatEmailCurrency(report.totalProfit))}</p>
+              <td width="33%" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:11px;vertical-align:top;">
+                <p style="margin:0;font-size:11px;color:#047857;">Total Profit</p>
+                <p style="margin:4px 0 0;font-size:15px;font-weight:700;color:${profitColor};">${escapeEmailHtml(formatEmailCurrency(report.totalProfit))}</p>
               </td>
             </tr>
           </table>
 
-          <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#111827;">Profit Allocation (35 / 35 / 30)</p>
+          <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#111827;">Profit Allocation</p>
           <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;border-collapse:collapse;margin-bottom:20px;">
             <thead>
               <tr style="background:#111827;color:#ffffff;">
@@ -345,25 +366,30 @@ export function buildReportEmailHtml(
             <tbody>${allocationRowsHtml}</tbody>
           </table>
 
-          <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#111827;">Itemized Sales (${report.saleCount} sale${report.saleCount === 1 ? '' : 's'}, ${report.totalQuantity} item${report.totalQuantity === 1 ? '' : 's'})</p>
-          <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;border-collapse:collapse;">
-            <thead>
-              <tr style="background:#2563eb;color:#ffffff;">
-                <th style="padding:8px 10px;font-size:11px;text-align:left;font-weight:600;">Date</th>
-                <th style="padding:8px 10px;font-size:11px;text-align:left;font-weight:600;">Product</th>
-                <th style="padding:8px 10px;font-size:11px;text-align:right;font-weight:600;">Qty</th>
-                <th style="padding:8px 10px;font-size:11px;text-align:right;font-weight:600;">Cost / Sold</th>
-                <th style="padding:8px 10px;font-size:11px;text-align:right;font-weight:600;">Profit</th>
-              </tr>
-            </thead>
-            <tbody>${itemRowsHtml}</tbody>
-          </table>
+          <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#111827;">Items (${report.saleCount} sale${report.saleCount === 1 ? '' : 's'}, ${report.totalQuantity} item${report.totalQuantity === 1 ? '' : 's'})</p>
+          <div style="overflow-x:auto;">
+            <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;border-collapse:collapse;min-width:440px;">
+              <thead>
+                <tr style="background:#2563eb;color:#ffffff;">
+                  <th style="padding:8px 8px;font-size:11px;text-align:left;font-weight:600;white-space:nowrap;">Date</th>
+                  <th style="padding:8px 8px;font-size:11px;text-align:left;font-weight:600;">Product</th>
+                  <th style="padding:8px 8px;font-size:11px;text-align:right;font-weight:600;white-space:nowrap;">Qty</th>
+                  <th style="padding:8px 8px;font-size:11px;text-align:right;font-weight:600;white-space:nowrap;">Actual</th>
+                  <th style="padding:8px 8px;font-size:11px;text-align:right;font-weight:600;white-space:nowrap;">Sold</th>
+                  <th style="padding:8px 8px;font-size:11px;text-align:right;font-weight:600;white-space:nowrap;">Profit</th>
+                </tr>
+              </thead>
+              <tbody>${itemRowsHtml}</tbody>
+              ${itemsTotalsRowHtml}
+            </table>
+          </div>
           ${extraNote}
+          ${missingCostNote}
           ${pdfCtaHtml}
         </td>
       </tr>
       <tr>
-        <td style="background:#f9fafb;padding:12px 24px;border-top:1px solid #e5e7eb;text-align:center;">
+        <td style="background:#f9fafb;padding:12px 20px;border-top:1px solid #e5e7eb;text-align:center;">
           <p style="margin:0;font-size:11px;color:#6b7280;">Sent automatically by SpareTech Admin · ${escapeEmailHtml(report.filename)}</p>
         </td>
       </tr>

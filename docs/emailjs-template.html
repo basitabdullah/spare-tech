@@ -1,18 +1,18 @@
 <!--
-  Optional EmailJS Branded HTML Template for SpareTech Monthly Sales Reports.
+  EmailJS Branded HTML Template for SpareTech Monthly Sales Reports.
   In EmailJS Dashboard > Email Templates > your template:
     - To Email:   {{to_email}}
     - Subject:    {{subject}}
     - From Name:  SpareTech
-    - Content (switch to HTML/Code view and paste this snippet):
+    - Content (switch to HTML/Code view and paste this line):
 -->
-{{{email_html}}}
+{{{message}}}
 
 <!--
-  Tip: Triple braces {{{email_html}}} render the full styled SpareTech report HTML
-  (dark header, KPI cards, 35/35/30 allocation table, itemized sales table, and
-  blue "Download PDF Report" button).
+  Triple braces {{{message}}} render the full inline-styled SpareTech HTML email
+  (header band, month title, Total Actual / Total Sold / Total Profit cards,
+  35/35/30 allocation table, 6-column items table with totals row, and
+  blue "Download PDF Report" button + plain link).
 
-  If you prefer plain text instead, use:
-  {{message}}
+  Plain-text alternative (if ever needed): {{summary}}
 -->

@@ -32,8 +32,8 @@ EmailJS Free plan ignores attachment parameters, so **Send Report** always uploa
    - **To Email:** `{{to_email}}`
    - **Subject:** `{{subject}}`
    - **From Name:** `SpareTech`
-   - **Body (recommended — branded HTML):** paste `{{{email_html}}}` (see [docs/emailjs-template.html](docs/emailjs-template.html)) for the styled KPI cards, allocation table, itemized sales table, and Download PDF button.
-   - **Body (plain-text fallback):** `{{message}}` or `{{summary}}` also work out of the box with clean formatted sections and the download link.
+   - **Body (recommended — branded HTML):** paste `{{{message}}}` (triple braces — see [docs/emailjs-template.html](docs/emailjs-template.html)) to render the inline-styled SpareTech report email (KPI cards, 35/35/30 allocation table, 6-column items table with totals row, and blue Download PDF Report button + plain link).
+   - **Body (plain-text fallback):** `{{summary}}` carries the formatted plain-text version.
    - **No attachment variable needed.**
    - Save and copy the **Template ID**.
 4. Under **Account → General**, copy your **Public Key**.
