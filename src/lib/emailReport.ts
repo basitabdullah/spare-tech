@@ -185,11 +185,18 @@ export async function sendMonthlyReportEmail({
     : '\n\nNote: PDF download link could not be generated automatically. Please download the PDF from the SpareTech Admin panel.';
   const summary = clampSummaryText(`${baseSummary}${linkFooter}`, MAX_SUMMARY_BYTES);
 
+  const formattedTime = new Date().toLocaleString('en-IN');
+
   onStatus?.(uploadedUrl ? 'Sending report link...' : 'Sending summary email...');
   const result = await sendBatchViaEmailJs(recipients, (recipient) => ({
     to_email: recipient,
     subject,
+    title: subject,
+    name: 'SpareTech',
+    email: recipient,
+    time: formattedTime,
     summary,
+    message: summary,
     filename: uploadedFilename,
     pdf_url: uploadedUrl,
   }));
