@@ -1,8 +1,8 @@
 import emailjs from '@emailjs/browser';
 import { buildReportSummaryText, MonthlyReportData } from './monthlyReport';
 
-// Note: EmailJS free plans enforce monthly request quotas and attachment size/feature limits.
-// Check your EmailJS dashboard for your plan's current limits before sending large PDF reports.
+// EmailJS limits total template variables size (~50 KB), so we upload the PDF
+// to Firebase Storage and send only the download URL + compact summary text.
 const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID?.trim();
 const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID?.trim();
 const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY?.trim();
@@ -29,12 +29,12 @@ export interface SendReportResult {
 export async function sendMonthlyReportEmail({
   recipients,
   report,
-  pdfBase64,
+  pdfUrl,
   filename,
 }: {
   recipients: string[];
   report: MonthlyReportData;
-  pdfBase64: string;
+  pdfUrl: string;
   filename: string;
 }): Promise<SendReportResult> {
   if (!serviceId || !templateId || !publicKey) {
@@ -44,7 +44,7 @@ export async function sendMonthlyReportEmail({
   }
 
   const subject = `SpareTech Sales Report - ${report.monthLabel}`;
-  const summary = buildReportSummaryText(report);
+  const summary = `${buildReportSummaryText(report)}\n\nDownload PDF report: ${pdfUrl}`;
   const sentTo: string[] = [];
   const failed: { email: string; error: string }[] = [];
 
@@ -59,8 +59,7 @@ export async function sendMonthlyReportEmail({
           subject,
           summary,
           filename,
-          attachment_base64: pdfBase64,
-          attachment: `data:application/pdf;base64,${pdfBase64}`,
+          pdf_url: pdfUrl,
         },
         { publicKey }
       );
@@ -83,15 +82,18 @@ export function buildMailtoUrl({
   recipients,
   report,
   filename,
+  pdfUrl,
 }: {
   recipients: string[];
   report: MonthlyReportData;
   filename: string;
+  pdfUrl?: string;
 }): string {
   const to = recipients.map((email) => encodeURIComponent(email)).join(',');
   const subject = encodeURIComponent(`SpareTech Sales Report - ${report.monthLabel}`);
-  const body = encodeURIComponent(
-    `${buildReportSummaryText(report)}\n\nPlease attach the downloaded PDF report: ${filename}`
-  );
+  const footer = pdfUrl
+    ? `\n\nDownload PDF report: ${pdfUrl}`
+    : `\n\nPlease attach the downloaded PDF report: ${filename}`;
+  const body = encodeURIComponent(`${buildReportSummaryText(report)}${footer}`);
   return `mailto:${to}?subject=${subject}&body=${body}`;
 }

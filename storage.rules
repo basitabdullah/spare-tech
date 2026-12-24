@@ -16,5 +16,10 @@ service firebase.storage {
       allow read: if true;
       allow write: if isAdmin();
     }
+
+    match /reports/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
   }
 }

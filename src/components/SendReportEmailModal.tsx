@@ -8,8 +8,8 @@ import {
 } from '../lib/emailReport';
 import {
   downloadMonthlyReportPdf,
-  generateMonthlyReportPdf,
   MonthlyReportData,
+  uploadMonthlyReportPdf,
 } from '../lib/monthlyReport';
 import { isValidEmail } from '../lib/sales';
 
@@ -24,6 +24,25 @@ const DEFAULT_RECIPIENTS = [
   'ferozabdullah1122@gmail.com',
 ];
 
+function getStorageErrorMessage(err: unknown): string {
+  const code =
+    err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : '';
+
+  if (code === 'storage/unauthorized') {
+    return 'Permission denied while uploading the PDF to Firebase Storage. Publish storage.rules with write access for admins under /reports/{allPaths=**} in Firebase Console > Storage > Rules.';
+  }
+  if (code === 'storage/bucket-not-found' || code === 'storage/invalid-argument') {
+    return 'Firebase Storage bucket is not configured or not created yet. Check VITE_FIREBASE_STORAGE_BUCKET and enable Storage in Firebase Console.';
+  }
+  if (code === 'storage/retry-limit-exceeded') {
+    return 'Upload to Firebase Storage timed out. Check your connection or Storage setup and try again.';
+  }
+
+  return err instanceof Error
+    ? `Could not upload PDF to Firebase Storage: ${err.message}`
+    : 'Could not upload PDF to Firebase Storage.';
+}
+
 export default function SendReportEmailModal({
   isOpen,
   report,
@@ -34,6 +53,8 @@ export default function SendReportEmailModal({
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [sending, setSending] = useState(false);
+  const [statusText, setStatusText] = useState('');
+  const [uploadedPdfUrl, setUploadedPdfUrl] = useState('');
 
   const emailConfigured = isEmailServiceConfigured();
   const missingKeys = getMissingEmailConfigKeys();
@@ -47,6 +68,8 @@ export default function SendReportEmailModal({
     setEmailInput('');
     setError('');
     setSuccess('');
+    setStatusText('');
+    setUploadedPdfUrl('');
   }, [isOpen, report.filename]);
 
   useEffect(() => {
@@ -115,17 +138,36 @@ export default function SendReportEmailModal({
     }
 
     setSending(true);
+    let pdfUrl = uploadedPdfUrl;
+    let uploadedFilename = report.filename;
+
     try {
-      const { base64, filename } = generateMonthlyReportPdf(report);
+      // Step 1: Compress PDF and upload to Firebase Storage (keeps EmailJS payload well under 50 KB).
+      setStatusText('Uploading PDF...');
+      try {
+        const uploaded = await uploadMonthlyReportPdf(report);
+        pdfUrl = uploaded.url;
+        uploadedFilename = uploaded.filename;
+        setUploadedPdfUrl(uploaded.url);
+      } catch (storageErr) {
+        console.error('Error uploading report PDF to Firebase Storage:', storageErr);
+        setError(
+          `${getStorageErrorMessage(storageErr)} You can still use Download PDF and Open Mail Draft below.`
+        );
+        return;
+      }
+
+      // Step 2: Send compact summary + download link via EmailJS.
+      setStatusText('Sending emails...');
       const { sentTo, failed } = await sendMonthlyReportEmail({
         recipients,
         report,
-        pdfBase64: base64,
-        filename,
+        pdfUrl,
+        filename: uploadedFilename,
       });
 
       if (sentTo.length > 0 && failed.length === 0) {
-        setSuccess(`Report sent via EmailJS to ${sentTo.join(', ')}.`);
+        setSuccess(`Report link sent via EmailJS to ${sentTo.join(', ')}.`);
       } else if (sentTo.length > 0 && failed.length > 0) {
         setSuccess(`Sent to: ${sentTo.join(', ')}.`);
         setError(
@@ -147,6 +189,7 @@ export default function SendReportEmailModal({
       );
     } finally {
       setSending(false);
+      setStatusText('');
     }
   };
 
@@ -154,6 +197,7 @@ export default function SendReportEmailModal({
     recipients,
     report,
     filename: report.filename,
+    pdfUrl: uploadedPdfUrl || undefined,
   });
 
   return (
@@ -178,6 +222,10 @@ export default function SendReportEmailModal({
         </div>
 
         <div className="space-y-4 p-4 sm:p-6">
+          <p className="rounded-xl border border-blue-100 bg-blue-50 px-3.5 py-2.5 text-xs leading-5 text-blue-800 sm:text-sm">
+            The compressed PDF is uploaded to Firebase Storage and emailed with a secure download link (no large base64 attachment).
+          </p>
+
           {!emailConfigured && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
               <div className="flex items-start gap-2.5">
@@ -305,7 +353,7 @@ export default function SendReportEmailModal({
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
-                {sending ? 'Sending...' : 'Send Report'}
+                {sending ? statusText || 'Sending...' : 'Send Report'}
               </button>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button

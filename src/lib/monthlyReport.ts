@@ -1,5 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { storage } from '../firebase/config';
 import { getItemProfit, getItemSoldPrice, getSaleItems, isManualSale, MONTH_OPTIONS, toFiniteNumber } from './sales';
 import { Sale } from './types';
 
@@ -181,9 +183,14 @@ export function buildReportSummaryText(report: MonthlyReportData): string {
 export function generateMonthlyReportPdf(report: MonthlyReportData): {
   doc: jsPDF;
   filename: string;
-  base64: string;
+  blob: Blob;
 } {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+    compress: true,
+  });
   const pageWidth = doc.internal.pageSize.getWidth();
 
   // Header band
@@ -365,13 +372,12 @@ export function generateMonthlyReportPdf(report: MonthlyReportData): {
     );
   }
 
-  const dataUri = doc.output('datauristring');
-  const base64 = dataUri.includes(',') ? dataUri.split(',')[1] : '';
+  const blob = doc.output('blob');
 
   return {
     doc,
     filename: report.filename,
-    base64,
+    blob,
   };
 }
 
@@ -379,4 +385,32 @@ export function downloadMonthlyReportPdf(report: MonthlyReportData): string {
   const { doc, filename } = generateMonthlyReportPdf(report);
   doc.save(filename);
   return filename;
+}
+
+export async function uploadMonthlyReportPdf(report: MonthlyReportData): Promise<{
+  url: string;
+  storagePath: string;
+  filename: string;
+}> {
+  const { blob, filename } = generateMonthlyReportPdf(report);
+  const paddedMonth = String(report.monthIndex + 1).padStart(2, '0');
+  const folder = `reports/${report.year}-${paddedMonth}`;
+  const baseName = filename.replace(/\.pdf$/i, '');
+  const timestamp = Date.now();
+  const uniqueFilename = `${baseName}-${timestamp}.pdf`;
+  const storagePath = `${folder}/${uniqueFilename}`;
+
+  const storageRef = ref(storage, storagePath);
+  await uploadBytes(storageRef, blob, {
+    contentType: 'application/pdf',
+    cacheControl: 'public, max-age=31536000',
+  });
+
+  const url = await getDownloadURL(storageRef);
+
+  return {
+    url,
+    storagePath,
+    filename: uniqueFilename,
+  };
 }
