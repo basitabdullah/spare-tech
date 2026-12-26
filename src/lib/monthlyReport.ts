@@ -1,7 +1,5 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { storage } from '../firebase/config';
 import { getItemProfit, getItemSoldPrice, getSaleItems, isManualSale, MONTH_OPTIONS, toFiniteNumber } from './sales';
 import { Sale } from './types';
 
@@ -240,10 +238,7 @@ export function buildReportSummaryText(
   return lines.join('\n');
 }
 
-export function buildReportEmailHtml(
-  report: MonthlyReportData,
-  pdfUrl?: string
-): string {
+export function buildReportEmailHtml(report: MonthlyReportData): string {
   const generatedLabel = escapeEmailHtml(
     report.generatedAt.toLocaleString('en-IN', {
       year: 'numeric',
@@ -255,7 +250,7 @@ export function buildReportEmailHtml(
   );
 
   const profitColor = report.totalProfit < 0 ? '#dc2626' : '#059669';
-  const maxRows = 35;
+  const maxRows = 45;
   const shownRows = report.rows.slice(0, maxRows);
 
   const itemRowsHtml =
@@ -317,15 +312,6 @@ export function buildReportEmailHtml(
     )
     .join('');
 
-  const safePdfUrl = pdfUrl ? escapeEmailHtml(pdfUrl) : '';
-  const pdfCtaHtml = pdfUrl
-    ? `<div style="margin:22px 0 8px;text-align:center;">
-        <a href="${safePdfUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:13px 26px;border-radius:10px;">Download PDF Report</a>
-        <p style="margin:10px 0 0;font-size:11px;color:#4b5563;word-break:break-all;">Direct link: <a href="${safePdfUrl}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;">${safePdfUrl}</a></p>
-        <p style="margin:6px 0 0;font-size:11px;color:#6b7280;">If the PDF opens blank inside Gmail on your phone, tap the 3-dot menu and choose <strong>Open in browser</strong>.</p>
-      </div>`
-    : `<p style="margin:16px 0 0;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:12px;color:#92400e;">PDF link could not be generated automatically. Download the full PDF anytime from the SpareTech Admin panel.</p>`;
-
   return `<div style="margin:0;padding:16px 10px;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;">
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;">
       <tr>
@@ -385,29 +371,21 @@ export function buildReportEmailHtml(
           </div>
           ${extraNote}
           ${missingCostNote}
-          ${pdfCtaHtml}
         </td>
       </tr>
       <tr>
         <td style="background:#f9fafb;padding:12px 20px;border-top:1px solid #e5e7eb;text-align:center;">
-          <p style="margin:0;font-size:11px;color:#6b7280;">Sent automatically by SpareTech Admin · ${escapeEmailHtml(report.filename)}</p>
+          <p style="margin:0;font-size:11px;color:#6b7280;">Sent automatically by SpareTech Admin · Monthly Report (${escapeEmailHtml(report.monthLabel)})</p>
         </td>
       </tr>
     </table>
   </div>`;
 }
 
-export interface GeneratedPdfResult {
+export function generateMonthlyReportPdf(report: MonthlyReportData): {
   doc: jsPDF;
   filename: string;
-  blob: Blob;
-  base64: string;
-  dataUri: string;
-  sizeBytes: number;
-  base64Length: number;
-}
-
-export function generateMonthlyReportPdf(report: MonthlyReportData): GeneratedPdfResult {
+} {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -734,18 +712,9 @@ export function generateMonthlyReportPdf(report: MonthlyReportData): GeneratedPd
     });
   }
 
-  const blob = doc.output('blob');
-  const dataUri = doc.output('datauristring');
-  const base64 = dataUri.includes(',') ? dataUri.split(',')[1] : '';
-
   return {
     doc,
     filename: report.filename,
-    blob,
-    base64,
-    dataUri,
-    sizeBytes: blob.size,
-    base64Length: base64.length,
   };
 }
 
@@ -753,35 +722,4 @@ export function downloadMonthlyReportPdf(report: MonthlyReportData): string {
   const { doc, filename } = generateMonthlyReportPdf(report);
   doc.save(filename);
   return filename;
-}
-
-export async function uploadMonthlyReportPdf(
-  report: MonthlyReportData,
-  prebuilt?: GeneratedPdfResult
-): Promise<{
-  url: string;
-  storagePath: string;
-  filename: string;
-}> {
-  const { blob, filename } = prebuilt ?? generateMonthlyReportPdf(report);
-  const paddedMonth = String(report.monthIndex + 1).padStart(2, '0');
-  const folder = `reports/${report.year}-${paddedMonth}`;
-  const baseName = filename.replace(/\.pdf$/i, '');
-  const timestamp = Date.now();
-  const uniqueFilename = `${baseName}-${timestamp}.pdf`;
-  const storagePath = `${folder}/${uniqueFilename}`;
-
-  const storageRef = ref(storage, storagePath);
-  await uploadBytes(storageRef, blob, {
-    contentType: 'application/pdf',
-    cacheControl: 'public, max-age=31536000',
-  });
-
-  const url = await getDownloadURL(storageRef);
-
-  return {
-    url,
-    storagePath,
-    filename: uniqueFilename,
-  };
 }

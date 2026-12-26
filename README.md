@@ -4,7 +4,7 @@
 
 ## Image storage
 
-Product images now upload directly from the browser to Cloudinary instead of Firebase Storage.
+Product images upload directly from the browser to Cloudinary instead of Firebase Storage.
 
 Add these environment variables before using the product image uploader:
 
@@ -16,13 +16,9 @@ VITE_CLOUDINARY_UPLOAD_PRESET=your-unsigned-upload-preset
 The upload preset must be configured in Cloudinary as an unsigned preset that accepts image uploads.
 If you want uploads grouped into a folder, set that inside the preset itself.
 
-## Monthly sales report email (Cloudinary PDF link + EmailJS)
+## Daily & monthly sales reports (EmailJS)
 
-EmailJS Free plan ignores attachment parameters, so **Send Report** always uploads the compressed PDF to **Cloudinary** (unsigned upload under `sparetech-reports`) and sends only small text/link parameters via [EmailJS](https://www.emailjs.com/):
-
-1. **Cloudinary unsigned upload** (`raw/upload` → `auto/upload` fallback, folder `sparetech-reports`, timestamped `public_id`) using `VITE_CLOUDINARY_CLOUD_NAME` and `VITE_CLOUDINARY_UPLOAD_PRESET`.
-2. **Firebase Storage fallback** (`reports/YYYY-MM/`) if Cloudinary upload fails.
-3. **Summary-only EmailJS email** (totals, 35/35/30 allocation, items list + clear warning) if neither upload succeeds.
+Both **Daily Report** and **Monthly Report** send detailed **HTML + plain-text** sales reports directly via [EmailJS](https://www.emailjs.com/) (no PDF attachments or cloud PDF links in emails). Local PDF download remains available via the **Download PDF** button inside **Monthly Report**.
 
 ### Setup steps
 
@@ -32,9 +28,8 @@ EmailJS Free plan ignores attachment parameters, so **Send Report** always uploa
    - **To Email:** `{{to_email}}`
    - **Subject:** `{{subject}}`
    - **From Name:** `SpareTech`
-   - **Body (recommended — branded HTML):** paste `{{{message}}}` (triple braces — see [docs/emailjs-template.html](docs/emailjs-template.html)) to render the inline-styled SpareTech report email (KPI cards, 35/35/30 allocation table, 6-column items table with totals row, and blue Download PDF Report button + plain link).
+   - **Body (recommended — branded HTML):** paste `{{{message}}}` (triple braces — see [docs/emailjs-template.html](docs/emailjs-template.html)) to render the styled KPI cards, 35/35/30 allocation table, and 6-column items table with totals row.
    - **Body (plain-text fallback):** `{{summary}}` carries the formatted plain-text version.
-   - **No attachment variable needed.**
    - Save and copy the **Template ID**.
 4. Under **Account → General**, copy your **Public Key**.
 5. Add these three variables to your local `.env` file (see `.env.example`) and to Vercel Production:
@@ -45,5 +40,4 @@ EmailJS Free plan ignores attachment parameters, so **Send Report** always uploa
    VITE_EMAILJS_PUBLIC_KEY=your-emailjs-public-key
    ```
 
-6. In **Cloudinary → Settings → Security**, ensure **"Allow delivery of PDF and ZIP files"** is enabled and your unsigned upload preset allows PDF/raw uploads. *(If a PDF still opens blank inside Gmail's mobile webview, tap the 3-dot menu → "Open in browser".)*
-7. Restart the dev server (`npm run dev`).
+6. Restart the dev server (`npm run dev`).

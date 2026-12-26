@@ -442,8 +442,6 @@ export async function sendDailyReportEmail({
       time: formattedTime,
       summary,
       message: messageParam,
-      filename: '',
-      pdf_url: '',
     };
 
     try {

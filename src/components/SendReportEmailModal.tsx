@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Download, Mail, Plus, Send, X } from 'lucide-react';
 import {
   buildMailtoUrl,
@@ -6,11 +6,7 @@ import {
   isEmailServiceConfigured,
   sendMonthlyReportEmail,
 } from '../lib/emailReport';
-import {
-  downloadMonthlyReportPdf,
-  generateMonthlyReportPdf,
-  MonthlyReportData,
-} from '../lib/monthlyReport';
+import { downloadMonthlyReportPdf, MonthlyReportData } from '../lib/monthlyReport';
 import { isValidEmail } from '../lib/sales';
 
 interface SendReportEmailModalProps {
@@ -32,19 +28,11 @@ export default function SendReportEmailModal({
   const [recipients, setRecipients] = useState<string[]>(DEFAULT_RECIPIENTS);
   const [emailInput, setEmailInput] = useState('');
   const [error, setError] = useState('');
-  const [warning, setWarning] = useState('');
   const [success, setSuccess] = useState('');
   const [sending, setSending] = useState(false);
-  const [statusText, setStatusText] = useState('');
-  const [uploadedPdfUrl, setUploadedPdfUrl] = useState('');
 
   const emailConfigured = isEmailServiceConfigured();
   const missingKeys = getMissingEmailConfigKeys();
-
-  const prebuiltPdf = useMemo(
-    () => (isOpen ? generateMonthlyReportPdf(report) : null),
-    [isOpen, report]
-  );
 
   useEffect(() => {
     if (!isOpen) {
@@ -54,10 +42,7 @@ export default function SendReportEmailModal({
     setRecipients(DEFAULT_RECIPIENTS);
     setEmailInput('');
     setError('');
-    setWarning('');
     setSuccess('');
-    setStatusText('');
-    setUploadedPdfUrl('');
   }, [isOpen, report.filename]);
 
   useEffect(() => {
@@ -79,11 +64,8 @@ export default function SendReportEmailModal({
     return null;
   }
 
-  const pdfKb = prebuiltPdf ? (prebuiltPdf.sizeBytes / 1024).toFixed(1) : '0';
-
   const handleAddRecipient = () => {
     setError('');
-    setWarning('');
     setSuccess('');
     const candidate = emailInput.trim().toLowerCase();
 
@@ -109,16 +91,11 @@ export default function SendReportEmailModal({
   };
 
   const handleDownloadPdf = () => {
-    if (prebuiltPdf) {
-      prebuiltPdf.doc.save(prebuiltPdf.filename);
-      return;
-    }
     downloadMonthlyReportPdf(report);
   };
 
   const handleSend = async () => {
     setError('');
-    setWarning('');
     setSuccess('');
 
     if (recipients.length === 0) {
@@ -128,47 +105,25 @@ export default function SendReportEmailModal({
 
     if (!emailConfigured) {
       setError(
-        'EmailJS is not configured yet. Use Download PDF and Open Mail Draft below to send manually.'
+        'EmailJS is not configured yet. Use Download PDF or Open Mail Draft below to send manually.'
       );
       return;
     }
 
     setSending(true);
     try {
-      const result = await sendMonthlyReportEmail({
-        recipients,
-        report,
-        prebuiltPdf: prebuiltPdf ?? undefined,
-        onStatus: setStatusText,
-      });
+      const { sentTo, failed } = await sendMonthlyReportEmail({ recipients, report });
 
-      if (result.pdfUrl) {
-        setUploadedPdfUrl(result.pdfUrl);
-      }
-
-      if (result.mode === 'summary-only') {
-        setWarning(
-          `PDF link upload failed — sent summary-only email without PDF link. ${
-            result.uploadError ? `Exact error: ${result.uploadError}` : ''
-          }`
-        );
-      }
-
-      const modeText =
-        result.mode === 'summary-only'
-          ? 'Summary email sent (no PDF link)'
-          : 'Report sent with PDF download link';
-
-      if (result.sentTo.length > 0 && result.failed.length === 0) {
-        setSuccess(`${modeText} to ${result.sentTo.join(', ')}.`);
-      } else if (result.sentTo.length > 0 && result.failed.length > 0) {
-        setSuccess(`${modeText} to: ${result.sentTo.join(', ')}.`);
+      if (sentTo.length > 0 && failed.length === 0) {
+        setSuccess(`Monthly report sent to ${sentTo.join(', ')}.`);
+      } else if (sentTo.length > 0 && failed.length > 0) {
+        setSuccess(`Sent to: ${sentTo.join(', ')}.`);
         setError(
-          `Failed for: ${result.failed.map((item) => `${item.email} (${item.error})`).join('; ')}`
+          `Failed for: ${failed.map((item) => `${item.email} (${item.error})`).join('; ')}`
         );
       } else {
         setError(
-          `Could not send report: ${result.failed
+          `Could not send report: ${failed
             .map((item) => `${item.email} (${item.error})`)
             .join('; ')}`
         );
@@ -182,16 +137,10 @@ export default function SendReportEmailModal({
       );
     } finally {
       setSending(false);
-      setStatusText('');
     }
   };
 
-  const mailtoUrl = buildMailtoUrl({
-    recipients,
-    report,
-    filename: report.filename,
-    pdfUrl: uploadedPdfUrl || undefined,
-  });
+  const mailtoUrl = buildMailtoUrl({ recipients, report });
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3 sm:p-4">
@@ -200,7 +149,7 @@ export default function SendReportEmailModal({
           <div className="min-w-0">
             <h2 className="text-lg font-bold text-gray-900 sm:text-xl">Send Report by Email</h2>
             <p className="mt-1 text-xs text-gray-500 sm:text-sm">
-              {report.monthLabel} · {report.filename}
+              {report.monthLabel} · Detailed HTML &amp; text report
             </p>
           </div>
           <button
@@ -216,9 +165,8 @@ export default function SendReportEmailModal({
 
         <div className="space-y-4 p-4 sm:p-6">
           <p className="rounded-xl border border-blue-100 bg-blue-50 px-3.5 py-2.5 text-xs leading-5 text-blue-800 sm:text-sm">
-            Compressed PDF (<strong>{pdfKb} KB</strong>) is uploaded to Cloudinary (with Firebase
-            Storage fallback) and emailed with a direct <strong>PDF download link</strong> + full
-            sales summary (no attachment param, compatible with EmailJS Free plan).
+            Sends the detailed HTML + plain-text monthly report via EmailJS (no PDF attachment or
+            link). Use <strong>Download PDF</strong> anytime if you want a PDF copy.
           </p>
 
           {!emailConfigured && (
@@ -229,18 +177,11 @@ export default function SendReportEmailModal({
                   <p className="font-semibold">EmailJS not configured yet</p>
                   <p className="mt-1 text-xs leading-5 text-amber-800 sm:text-sm">
                     Add these keys to <code className="rounded bg-amber-100 px-1">.env</code> and
-                    restart the dev server: {missingKeys.join(', ')}. Meanwhile, download the PDF
-                    and open a prefilled mail draft to attach it manually.
+                    restart the dev server: {missingKeys.join(', ')}. Meanwhile, use Download PDF
+                    or Open Mail Draft below.
                   </p>
                 </div>
               </div>
-            </div>
-          )}
-
-          {warning && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900">
-              <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600" />
-              <span className="min-w-0 break-words">{warning}</span>
             </div>
           )}
 
@@ -254,19 +195,7 @@ export default function SendReportEmailModal({
           {success && (
             <div className="flex items-start gap-2.5 rounded-xl border border-green-200 bg-green-50 p-3.5 text-sm text-green-700">
               <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0" />
-              <div className="min-w-0 space-y-1">
-                <p className="break-words">{success}</p>
-                {uploadedPdfUrl && (
-                  <a
-                    href={uploadedPdfUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block text-xs font-medium text-green-800 underline hover:text-green-900"
-                  >
-                    Open uploaded PDF link
-                  </a>
-                )}
-              </div>
+              <span className="min-w-0 break-words">{success}</span>
             </div>
           )}
 
@@ -330,8 +259,23 @@ export default function SendReportEmailModal({
             )}
           </div>
 
-          {!emailConfigured ? (
-            <div className="grid grid-cols-1 gap-2.5 pt-2 sm:grid-cols-2">
+          <div className="space-y-2.5 pt-2">
+            {emailConfigured && (
+              <button
+                type="button"
+                onClick={handleSend}
+                disabled={sending || recipients.length === 0}
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {sending ? (
+                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+                {sending ? 'Sending...' : 'Send Report'}
+              </button>
+            )}
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={handleDownloadPdf}
@@ -348,52 +292,17 @@ export default function SendReportEmailModal({
                     setError('Add at least one recipient email address first.');
                   }
                 }}
-                className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+                className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
+                  emailConfigured
+                    ? 'border border-gray-300 bg-white text-gray-800 hover:bg-gray-50'
+                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                }`}
               >
                 <Mail className="h-4 w-4" />
                 Open Mail Draft
               </a>
             </div>
-          ) : (
-            <div className="space-y-2.5 pt-2">
-              <button
-                type="button"
-                onClick={handleSend}
-                disabled={sending || recipients.length === 0}
-                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {sending ? (
-                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-                {sending ? statusText || 'Sending...' : 'Send Report'}
-              </button>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={handleDownloadPdf}
-                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition hover:bg-gray-50"
-                >
-                  <Download className="h-4 w-4" />
-                  Download PDF
-                </button>
-                <a
-                  href={recipients.length > 0 ? mailtoUrl : undefined}
-                  onClick={(e) => {
-                    if (recipients.length === 0) {
-                      e.preventDefault();
-                      setError('Add at least one recipient email address first.');
-                    }
-                  }}
-                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition hover:bg-gray-50"
-                >
-                  <Mail className="h-4 w-4" />
-                  Open Mail Draft
-                </a>
-              </div>
-            </div>
-          )}
+          </div>
         </div>
       </div>
     </div>
