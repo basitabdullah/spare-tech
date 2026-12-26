@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { collection, deleteDoc, doc, getDocs, orderBy, query } from 'firebase/firestore';
 import {
   Calendar,
+  CalendarDays,
   Check,
   DollarSign,
   Edit,
@@ -29,6 +30,7 @@ import {
 import { Sale } from '../lib/types';
 import ManualSaleModal from '../components/ManualSaleModal';
 import MonthlyReportModal from '../components/MonthlyReportModal';
+import DailyReportModal from '../components/DailyReportModal';
 
 export default function SalesHistory() {
   const [sales, setSales] = useState<Sale[]>([]);
@@ -39,6 +41,7 @@ export default function SalesHistory() {
   const [showManualModal, setShowManualModal] = useState(false);
   const [editingSale, setEditingSale] = useState<Sale | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [showDailyReportModal, setShowDailyReportModal] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState('');
 
@@ -167,7 +170,15 @@ export default function SalesHistory() {
           <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">All Sales</h1>
           <p className="text-sm text-gray-600 sm:text-base">Browse every recorded sale up to today.</p>
         </div>
-        <div className="flex flex-col gap-2.5 sm:flex-row">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+          <button
+            type="button"
+            onClick={() => setShowDailyReportModal(true)}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition hover:bg-gray-50"
+          >
+            <CalendarDays className="h-4 w-4" />
+            Daily Report
+          </button>
           <button
             type="button"
             onClick={() => setShowReportModal(true)}
@@ -470,6 +481,12 @@ export default function SalesHistory() {
         isOpen={showReportModal}
         sales={salesUpToNow}
         onClose={() => setShowReportModal(false)}
+      />
+
+      <DailyReportModal
+        isOpen={showDailyReportModal}
+        sales={salesUpToNow}
+        onClose={() => setShowDailyReportModal(false)}
       />
     </div>
   );

@@ -33,10 +33,12 @@ import {
   Edit,
   Trash2,
   FileText,
+  CalendarDays,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import ManualSaleModal from '../components/ManualSaleModal';
 import MonthlyReportModal from '../components/MonthlyReportModal';
+import DailyReportModal from '../components/DailyReportModal';
 
 function createSaleLineItem(product: Product): SaleLineItem {
   const actualPrice = toFiniteNumber(product.actualPrice);
@@ -83,6 +85,7 @@ export default function Sales() {
   const [showManualModal, setShowManualModal] = useState(false);
   const [editingSale, setEditingSale] = useState<Sale | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [showDailyReportModal, setShowDailyReportModal] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [customerDetails, setCustomerDetails] = useState({
     customerName: '',
@@ -357,10 +360,18 @@ export default function Sales() {
         <div>
           <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">Sales</h1>
           <p className="text-sm text-gray-600 sm:text-base">
-            Record catalog or manual sales and generate monthly reports.
+            Record catalog or manual sales and generate daily or monthly reports.
           </p>
         </div>
-        <div className="flex flex-col gap-2.5 sm:flex-row">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+          <button
+            type="button"
+            onClick={() => setShowDailyReportModal(true)}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition hover:bg-gray-50"
+          >
+            <CalendarDays className="h-4 w-4" />
+            Daily Report
+          </button>
           <button
             type="button"
             onClick={() => setShowReportModal(true)}
@@ -803,6 +814,12 @@ export default function Sales() {
         isOpen={showReportModal}
         sales={allSales}
         onClose={() => setShowReportModal(false)}
+      />
+
+      <DailyReportModal
+        isOpen={showDailyReportModal}
+        sales={allSales}
+        onClose={() => setShowDailyReportModal(false)}
       />
     </div>
   );
